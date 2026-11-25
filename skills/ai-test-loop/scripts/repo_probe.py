@@ -122,6 +122,11 @@ def _detect(root: str) -> dict:
 
     if _has(root, "pyproject.toml", "setup.py", "requirements.txt", "setup.cfg"):
         info["langs"].append("python")
+    # Fallback medido 24/11/2026: projeto Python SEM manifest (script solto, kata, aula)
+    # com test_*.py recebia "Nenhum teste automático encontrado" e saía com 2.
+    # Arquivo de teste é o próprio manifest — não inventa checagem, só deixa de ignorar.
+    if "python" not in info["langs"] and _tem_arquivo_teste_py(root):
+        info["langs"].append("python")
     if _has(root, "go.mod"):
         info["langs"].append("go")
     if _has(root, "Cargo.toml"):
@@ -130,6 +135,33 @@ def _detect(root: str) -> dict:
     info["test_dir"] = any(os.path.isdir(os.path.join(root, d))
                            for d in ("tests", "test", "__tests__", "spec"))
     return info
+
+
+def _tem_arquivo_teste_py(root: str) -> bool:
+    """Existe arquivo de teste Python mesmo sem manifest? (test_*.py, *_test.py, conftest.py)"""
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS]
+        if any(fn.startswith("test_") and fn.endswith(".py")
+               or fn.endswith("_test.py") or fn == "conftest.py" for fn in filenames):
+            return True
+    return False
+
+
+def _pytest_cmd() -> str:
+    """Qual comando roda pytest NESTA maquina.
+
+    Medido 24/11/2026: chamar sempre `<sys.executable> -m pytest` fazia o CLI sair com
+    "nao deu para julgar" (RC 2) quando o interpretador padrao nao tem pytest mas o
+    binario `pytest` do PATH tem. Nao inventa checagem — so acha quem consegue rodar.
+    """
+    probe = subprocess.run([sys.executable, "-c", "import pytest"],
+                           capture_output=True, timeout=60)
+    if probe.returncode == 0:
+        return f"{sys.executable} -m pytest -q"
+    achado = shutil.which("pytest")
+    if achado:
+        return f'"{achado}" -q' if " " in achado else f"{achado} -q"
+    return f"{sys.executable} -m pytest -q"
 
 
 def _checks(root: str, info: dict) -> tuple[list[dict], list[dict]]:
@@ -170,7 +202,7 @@ def _checks(root: str, info: dict) -> tuple[list[dict], list[dict]]:
 
         if _tem_teste_py():
             checks.append({"name": "testes automáticos (Python)",
-                           "cmd": f"{sys.executable} -m pytest -q",
+                           "cmd": _pytest_cmd(),
                            "weight": 40, "timeout_s": 600, "cwd": root})
     if "node" in langs and info["scripts"].get("test"):
         pm = info["pkg"] or "npm"

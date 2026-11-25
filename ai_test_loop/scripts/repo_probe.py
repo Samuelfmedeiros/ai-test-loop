@@ -147,6 +147,23 @@ def _tem_arquivo_teste_py(root: str) -> bool:
     return False
 
 
+def _pytest_cmd() -> str:
+    """Qual comando roda pytest NESTA maquina.
+
+    Medido 24/11/2026: chamar sempre `<sys.executable> -m pytest` fazia o CLI sair com
+    "nao deu para julgar" (RC 2) quando o interpretador padrao nao tem pytest mas o
+    binario `pytest` do PATH tem. Nao inventa checagem — so acha quem consegue rodar.
+    """
+    probe = subprocess.run([sys.executable, "-c", "import pytest"],
+                           capture_output=True, timeout=60)
+    if probe.returncode == 0:
+        return f"{sys.executable} -m pytest -q"
+    achado = shutil.which("pytest")
+    if achado:
+        return f'"{achado}" -q' if " " in achado else f"{achado} -q"
+    return f"{sys.executable} -m pytest -q"
+
+
 def _checks(root: str, info: dict) -> tuple[list[dict], list[dict]]:
     """Monta as checagens possíveis.
 
@@ -185,7 +202,7 @@ def _checks(root: str, info: dict) -> tuple[list[dict], list[dict]]:
 
         if _tem_teste_py():
             checks.append({"name": "testes automáticos (Python)",
-                           "cmd": f"{sys.executable} -m pytest -q",
+                           "cmd": _pytest_cmd(),
                            "weight": 40, "timeout_s": 600, "cwd": root})
     if "node" in langs and info["scripts"].get("test"):
         pm = info["pkg"] or "npm"

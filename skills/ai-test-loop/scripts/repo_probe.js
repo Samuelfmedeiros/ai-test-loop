@@ -90,6 +90,18 @@ function which(bin) {
   return r.status === 0;
 }
 
+// Qual comando roda pytest NESTA maquina? Medido 24/11/2026: o CLI chamava
+// `python3 -m pytest` e, num ambiente onde o python3 do PATH nao tem pytest mas o
+// binario `pytest` do PATH tem, saia com "nao deu para julgar" (RC 2) mesmo com
+// testes prontos para rodar. Nao inventa checagem: so acha quem consegue executar.
+function pytestCmd() {
+  const base = "python3 -m pytest -q";
+  const probe = spawnSync("python3", ["-c", "import pytest"], { encoding: "utf8" });
+  if (probe.status === 0) return base;
+  if (which("pytest")) return "pytest -q";
+  return base;
+}
+
 function detect(root) {
   const info = { langs: [], pkg: null, scripts: {}, testDir: false };
   if (has(root, "package.json")) {
@@ -142,7 +154,7 @@ function checks(root, info) {
   const langs = new Set(info.langs);
 
   if (langs.has("python") && temTestePy(root)) {
-    list.push({ name: "testes automáticos (Python)", cmd: "python3 -m pytest -q",
+    list.push({ name: "testes automáticos (Python)", cmd: pytestCmd(),
       weight: 40, timeout_s: 600, cwd: root });
   }
   if (langs.has("node") && info.scripts.test) {
