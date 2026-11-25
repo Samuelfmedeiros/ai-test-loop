@@ -45,6 +45,18 @@ class TestDeteccao(unittest.TestCase):
         nomes = [c["name"] for c in cfg["checks"]]
         self.assertTrue(any("testes" in n for n in nomes), nomes)
 
+    def test_python_sem_manifest_com_test_py_ganha_check(self):
+        """Projeto Python sem pyproject/setup/requirements mas com test_*.py.
+
+        Medido 24/11/2026 no CLI 1.2.7 publicado: `test_lib.py` + `lib.py`, sem
+        manifest, caía em "Nenhum teste automático encontrado" e saía com 2.
+        """
+        d = _proj({"lib.py": "def soma(a,b):\n    return a+b\n",
+                   "test_lib.py": "from lib import soma\n\ndef test_soma():\n    assert soma(1,1)==2\n"})
+        cfg, falt, _ = repo_probe.build_config(d)
+        nomes = [c["name"] for c in cfg["checks"]]
+        self.assertTrue(any("testes" in n for n in nomes), nomes)
+
     def test_nome_vem_do_pyproject_nao_da_pasta(self):
         d = _proj({"pyproject.toml": "name = 'nome-declarado'\n"})
         cfg, _, _ = repo_probe.build_config(d)

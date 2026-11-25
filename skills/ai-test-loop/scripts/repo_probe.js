@@ -103,6 +103,10 @@ function detect(root) {
     else if (has(root, "yarn.lock")) info.pkg = "yarn";
   }
   if (has(root, "pyproject.toml", "setup.py", "requirements.txt", "setup.cfg")) info.langs.push("python");
+  // Fallback medido 24/11/2026: projeto Python SEM manifest (script solto, kata, aula)
+  // com test_*.py recebia "Nenhum teste automático encontrado" e saía com 2 — o usuário
+  // roda 5 vezes, vê zero valor e não volta. Arquivo de teste é o próprio manifest.
+  if (!info.langs.includes("python") && temTestePy(root)) info.langs.push("python");
   if (has(root, "go.mod")) info.langs.push("go");
   if (has(root, "Cargo.toml")) info.langs.push("rust");
   info.testDir = ["tests", "test", "__tests__", "spec"].some((d) => fs.existsSync(path.join(root, d)));
