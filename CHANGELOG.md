@@ -3,6 +3,53 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 Versionamento: [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.3.0] — 2026-12-02
+
+### Adicionado
+
+- **Modo jogo (Unity/Godot-dotnet/C#).** Medido contra o Super Hero Royale do El Gato:
+  um projeto Unity caia como "sem teste detectavel" e o modo rapido respondia *nada
+  chegou a rodar* — o jogo, que e o caso onde a qualidade mais quebra, era o que o
+  produto menos enxergava. `repo_probe` agora detecta a engine, emite `dotnet build`
+  e testes EditMode quando existem, e guardas deterministicos que nao precisam do
+  Editor instalado: `unity-project` (versao pinada), `unity-gitignore` (caches fora
+  do git), `elprint-guard` (captura/log em `Update()` ou laco infinito sem freio — a
+  assinatura do "El Print" que estourou o limite de tokens), `log-limpo` (excecao ou
+  crash em `Logs/`) e `unity-untracked` (nada de cache versionado). Espelho Node com
+  paridade cobrada por teste (`tests/test_game_project.py`).
+- **Memorial de regressao (`--baseline`).** Falta que VOLTA vira gap bloqueante, nao
+  desconto de ponto: "arrumei" do Claude e o braco bugado de novo no dia seguinte
+  tinham o mesmo peso no relatorio. Saida `REGRESSOES: novas/recorrentes/corrigidas/
+  em_aberto`; `--reset-baseline` zera o ciclo. Assinatura estavel (linha, tempo e
+  contagem nao criam bug novo) — `tests/test_regression_paridade.py`.
+- **Orcamento por rodada (`--budget-s`).** Teto de segundos; o que nao rodar no tempo
+  entra em "nao deu para checar" e a nota sai parcial (`PARTIAL=`), nunca FAIL de
+  ambiente. Paridade Py/Node.
+- **Contrato de acao (`action_guard`, opt-in via `ATL_ACTION_LOG`).** Toda mudanca no
+  repo tem de estar citada numa linha `ACAO:` do relato do worker — o caso "fechou o
+  jogo sem falar". Falha lista o arquivo, nao aviso generico.
+- **Cartao de vistoria (`--vistoria`).** Veredito em ate 10 linhas, pt-BR, sem
+  jargao: nota, no maximo 3 itens de conserto por peso, regressao antes de tudo, e o
+  que nao deu para verificar. `tests/test_vistoria_paridade.py`.
+- **Bake-off (`scripts/bakeoff.py`, runner Python).** O mesmo teste, N construtores,
+  placar por nota/gaps/tempo, com restauracao do repo entre eles — a disputa
+  "Claude ou Grok" com regua em vez de torcida. Exige arvore limpa (recusa antes de
+  apagar trabalho nao commitado; `--allow-dirty` e opt-in consciente). O runner Node
+  AVISA que nao tem, em vez de fingir paridade.
+
+### Corrigido
+
+- **Cartao aprovava reprovado.** `"passed" if gate else ...` tratava a string
+  `"failed"` como verdadeira: o cartao dizia APROVADO com nota 40. Cartao que aprova
+  reprovado e pior que nao ter cartao — coberto por teste agora.
+- **Guarda de laco reprovava codigo correto.** A evidencia de throttle era procurada
+  na linha inteira da chamada; `CaptureScreenshot("shot-" + Time.frameCount + ".png")`
+  menciona `Time.frameCount` no nome do arquivo e passava por ter freio. Agora o freio
+  vale so fora da chamada — e o caso inverso (throttle a esquerda, na mesma linha)
+  nao e mais escondido.
+- **bake-off descartaria trabalho nao commitado** (`stash push` + `stash drop`).
+  Restauracao passou a ser `checkout` + `clean`, com recusa explicita de arvore suja.
+
 ## [1.2.7] — 2026-11-17
 
 ### Corrigido

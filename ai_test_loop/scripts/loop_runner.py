@@ -524,6 +524,10 @@ def main() -> int:
     ap.add_argument("--config", help="arquivo loop.json (opcional se usar --repo)")
     ap.add_argument("--repo", help="caminho da pasta ou URL do repositório — monta o teste sozinho")
     ap.add_argument("--round", type=int)
+    ap.add_argument("--budget-s", type=float, default=float(os.environ.get("ATL_BUDGET_S", "0") or 0),
+                    help="teto de SEGUNDOS por rodada; o que não rodar no tempo vira 'não deu para checar' (nunca FAIL)")
+    ap.add_argument("--vistoria", action="store_true",
+                    help="imprime o cartão de vistoria (10 linhas, pt-BR, sem jargão) além da saída técnica")
     ap.add_argument("--json", action="store_true", help="also dump the full report as JSON to stdout")
     ap.add_argument("--quiet", action="store_true", help="only SCORE/GAPS/EVIDENCE lines")
     ap.add_argument("--dry-run", action="store_true")
@@ -541,7 +545,31 @@ def main() -> int:
     ap.add_argument("--approve-runner", action="store_true",
                     help="aceita runner adulterado (exige --approve-runner-reason)")
     ap.add_argument("--approve-runner-reason", metavar="TEXTO", default=None)
+    ap.add_argument("--baseline", action="store_true",
+                    help="guarda o memorial de regressão: falha que volta vira gap bloqueante")
+    ap.add_argument("--reset-baseline", action="store_true",
+                    help="apaga o memorial de regressão deste config antes de rodar")
     args = ap.parse_args()
+
+    # Memorial de regressão vive ao lado do state, com o nome do config — dois
+    # projetos na mesma pasta não dividem histórico. `--reset-baseline` apaga
+    # antes de rodar (novo ciclo, não é regressão do que passou).
+    _ledger_path = None
+    if args.baseline or args.reset_baseline:
+        stem_cfg = "loop"
+        if args.config:
+            stem_cfg = pathlib.Path(args.config).stem
+        elif args.repo:
+            from repo_probe import cache_dir
+            stem_cfg = "loop"
+        _ledger_dir = pathlib.Path(args.config).parent if args.config else None
+        if _ledger_dir is None and args.repo:
+            from repo_probe import cache_dir
+            _ledger_dir = pathlib.Path(cache_dir(os.path.abspath(prepare_repo(args.repo))))
+        if _ledger_dir is not None:
+            _ledger_path = _ledger_dir / f".{stem_cfg}-known-bugs.json"
+            if args.reset_baseline and _ledger_path.exists():
+                _ledger_path.unlink()
 
     # Migracao do schema (1.2.0): `required: true` sem `severity` virou erro de
     # carga. Quem atualiza por pip/npx e recebe "invalid config" precisa de uma
@@ -683,11 +711,37 @@ def main() -> int:
                 _c["allow_skipped"] = False
 
     results = []
+    _orcam_nao_rodados = []
+    _orcam_limite = args.budget_s
+    _orcam_inicio = time.monotonic()
+
+    def _orcam_esgotado() -> bool:
+        """Acabou o tempo da rodada? Sobra 0 = o próximo check não roda.
+
+        Orçamento é acelerador, não veredito: o que não rodou por falta de tempo
+        NÃO vira FAIL — viraria acusar o projeto por um limite meu. Entra como
+        "não deu para checar" e a nota sai parcial, igual à falta de ferramenta.
+
+        Medido em 02/12/2026: o "El Print" do El Gato estourou o limite de tokens
+        tirando print num laço; o runner podia fazer o mesmo, rodando checks até
+        a máquina pedir arrego, sem ninguém saber quanto tinha custado.
+        """
+        if not _orcam_limite or _orcam_limite <= 0:
+            return False
+        return (time.monotonic() - _orcam_inicio) >= float(_orcam_limite)
+
     for chk in cfg["checks"]:
         if not args.quiet:
             print(f"[loop_runner] round {round_no}: running {chk.get('name', chk['cmd'][:40])!r} ...",
                   file=sys.stderr, flush=True)
+        if _orcam_esgotado():
+            _orcam_nao_rodados.append(chk.get("name", chk["cmd"][:40]))
+            continue
         results.append(run_check(chk))
+    _orcam_gasto = time.monotonic() - _orcam_inicio
+    if _orcam_nao_rodados:
+        for _n in _orcam_nao_rodados:
+            print(f"[orçamento] não rodou por falta de tempo: {_n}", file=sys.stderr)
 
     # Modo rápido: falta de dependência do projeto não é falha do projeto. Só neste
     # caminho — com --config o usuário declarou o que quer medir e a falha vale.
@@ -703,6 +757,12 @@ def main() -> int:
                 return 2
         except ImportError as exc:
             sys.stderr.write(f"[aviso] reclassificação indisponível: {exc}\n")
+
+    # Orçamento estourou: o que não rodou entra como "não deu para checar", nunca
+    # como FAIL. Mesmo contrato da ferramenta ausente — a nota fica parcial, com
+    # o motivo dito, em vez de acusar o projeto por um limite meu.
+    for _n in _orcam_nao_rodados:
+        faltando.append({"nome": _n, "motivo": "orçamento da rodada esgotado (--budget-s)"})
 
     value = score(results)
     threshold = float(cfg["threshold"])
@@ -745,6 +805,24 @@ def main() -> int:
                     _gap_block.append(_g)
                     break
     gate = value >= threshold and not blocking and not _gap_block
+
+    # ── Memorial de regressão (--baseline) ──────────────────────────────────
+    # Falta que VOLTA é pior que falta nova: a rodada anterior já tinha passado
+    # por ela. As recorrentes entram em `_gap_block` — veto, não desconto
+    # (medido 02/12/2026: "arrumei" do Claude e o braço bugado de novo no dia
+    # seguinte; sem memorial os dois FAILs tinham o mesmo peso no relatório).
+    _reg_resumo = None
+    if _ledger_path is not None:
+        try:
+            from regression_ledger import aplica as _led_aplica
+            from regression_ledger import gaps_de_regressao as _led_gaps
+            _reg_resumo = _led_aplica(str(_ledger_path), results)
+            _reg_gaps = _led_gaps(_reg_resumo)
+            if _reg_gaps:
+                _gap_block.extend(_reg_gaps)
+                gate = value >= threshold and not blocking and not _gap_block
+        except Exception as exc:  # memorial nunca derruba a rodada
+            sys.stderr.write(f"[aviso] memorial de regressao falhou: {type(exc).__name__}: {exc}\n")
     # Drift sem aprovacao e gate invalido, nao "aviso no relatorio": quem escreve
     # o config e o agente avaliado, entao registrar o ataque e deixar o veredito
     # de pe e aceitar o ataque. Aprovar exige --approve <approval_id> e fica no
@@ -839,6 +917,11 @@ def main() -> int:
         "gaps": gaps,
         "non_blocking_gaps": soft,
         "blocking_gaps_hit": _gap_block,
+        "regressoes": (_reg_resumo or {}).get("recorrentes") or [],
+        "regressoes_novas": (_reg_resumo or {}).get("novas") or [],
+        "regressoes_corrigidas": (_reg_resumo or {}).get("corrigidas") or [],
+        "orcamento": {"limite_s": _orcam_limite, "gasto_s": round(_orcam_gasto, 2),
+                      "nao_rodados": _orcam_nao_rodados},
         "config_sha256": _fp,
         "config_drift": bool(_drift),
         "config_drift_detail": _drift,
@@ -903,6 +986,16 @@ def main() -> int:
             detail = c["evidence"].strip().splitlines()[-1][:160] if c["evidence"].strip() else "(no output)"
             print(f"  {status}  {c['name']:<28} w={c['weight']:<5} {c['duration_s']:>7}s  {detail}")
 
+    if args.vistoria:
+        # Cartão antes do bloco técnico: é a leitura de quem não é programador.
+        try:
+            from vistoria import cartao_de_resultados
+            print(cartao_de_resultados(cfg, results, value, report["gate"], faltando,
+                                       len((_reg_resumo or {}).get("recorrentes") or []),
+                                       len(_orcam_nao_rodados)))
+        except Exception as exc:
+            sys.stderr.write(f"[aviso] cartão de vistoria falhou: {type(exc).__name__}: {exc}\n")
+
     if args.repo and not args.quiet:
         # Saída em português de gente ANTES do bloco técnico. Quem colou o projeto
         # para "ver se está bom" não é necessariamente programador; o SCORE/GAPS
@@ -942,6 +1035,11 @@ def main() -> int:
         except ImportError:
             inconclusivo = False
 
+    if _orcam_limite:
+        print(f"ORCAMENTO: limite={_orcam_limite:.0f}s gasto={_orcam_gasto:.1f}s "
+              f"nao_rodados={len(_orcam_nao_rodados)}")
+    if _orcam_nao_rodados:
+        print(f"PARTIAL={len(_orcam_nao_rodados)} — nota alta com checagem sem rodar; leia ORCAMENTO")
     print(f"SCORE={value}")
     print(f"THRESHOLD={threshold}")
     if inconclusivo:
@@ -966,6 +1064,11 @@ def main() -> int:
               f"check(s) severity=block falharam: {', '.join(c['name'] for c in blocking)}")
     else:
         print(f"GATE={'passed' if gate else 'failed'} (round {round_no}/{cfg['max_rounds']})")
+    if _reg_resumo is not None:
+        print(f"REGRESSOES: novas={len(_reg_resumo['novas'])} "
+              f"recorrentes={len(_reg_resumo['recorrentes'])} "
+              f"corrigidas={len(_reg_resumo['corrigidas'])} "
+              f"em_aberto={_reg_resumo['total_open']}")
     print(f"GAPS={json.dumps(gaps, ensure_ascii=False)}")
     if soft:
         print(f"NON_BLOCKING_GAPS={json.dumps(soft, ensure_ascii=False)}")

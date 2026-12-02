@@ -19,3 +19,5 @@ dist-mirror/
 # mutation testing (mutmut 3): arvore expandida de 20MB+ e cache local
 mutants/
 .mutmut-cache
+.cache/
+node_modules/

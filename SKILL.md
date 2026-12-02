@@ -115,3 +115,65 @@ merges: delivery decisions stay with the human owner.
 - `templates/loop.example.json` — a ready-to-edit config; copy it next to the project and adjust.
 - `references/scoring-rubric.md` — starting weights per artifact type.
 - `references/reviewer-prompt.md` — the strict-JSON reviewer prompt plus the anti-echo parser rules.
+
+## Game projects (Unity/C#) — the case quick mode used to miss (02/12/2026)
+
+Measured against the Super Hero Royale streams: a Unity repo has no
+`package.json` and no `pyproject.toml`, so quick mode answered "nothing ran" — the
+artifact where quality breaks the most was the one the tool could not see.
+
+Now, from the repo root, with no config:
+
+```bash
+npx ai-test-loop --repo . --vistoria
+```
+
+Checks that do NOT need the engine installed (all deterministic, mirrored in Node
+with a parity test):
+
+- `dotnet build` on the solution — the remendo that does not compile;
+- EditMode tests when the project declares one (`dotnet test`);
+- `unity-project` — `ProjectVersion.txt` exists and pins the editor;
+- `unity-gitignore` — `Library/`, `Temp/`, `Logs/`, `obj/` covered;
+- `unity-untracked` — no cache file committed;
+- `elprint-guard` — `CaptureScreenshot`/`Debug.Log` inside `Update()` or
+  `while (true)` without throttle. This is the guard for the tool that printed
+  screenshots in a loop and burned a monthly token budget live;
+- `log-limpo` — no exception/crash recorded in `Logs/`.
+
+Unjudgeable (PlayMode, scene screenshot, in-engine profiling) is reported as "não
+deu para checar" with the reason — never failure, never pass. Missing `dotnet`
+moves the compile check to that list too; the score comes out partial.
+
+## Regression ledger — the bug that comes back (`--baseline`)
+
+The failure measured on those streams: "fixed it" on day 1, same defect on day 2,
+and both runs weighed the same. `--baseline` gives each failure a stable signature
+(line number, timing and counts do NOT create a new one) and a failure that RETURNS
+becomes a **blocking gap** — a veto, not a deduction.
+
+```
+REGRESSOES: novas=0 recorrentes=1 corrigidas=0 em_aberto=1
+GATE=blocked — regressão: <check>: <why>
+```
+
+`--reset-baseline` starts a new cycle. A failure that disappears is recorded as
+corrected and the gate is released.
+
+## Budget and the action contract
+
+- `--budget-s N`: the round that runs out of time reports the unrun checks as
+  "não deu para checar" and prints `PARTIAL=n`. A timeout never becomes a project
+  failure — and never spends the night silently.
+- `ATL_ACTION_LOG=<file>`: every changed file must be cited in an `AÇÃO:` line of
+  the worker report ("closed the game without saying a word" is now a FAIL that
+  names the file).
+- `--vistoria`: the verdict in ≤10 lines, pt-BR, no jargon — the card is what a
+  non-programmer reads.
+- `python3 scripts/bakeoff.py --repo . --builder "<cmd>" ...` (pip): N builders,
+  same checks, comparative scoreboard. Requires a clean tree (restores between
+  builders); Node prints the honest "not available here" instead of faking it.
+
+Acceptance proof of this whole section, runnable: `python3 tests/test_aceite_jogo.py`
+seeds 3 defects in a Unity fixture and demands a score < 100, all 3 gaps named,
+the gate blocked, the card free of jargon, and both runners printing the same number.

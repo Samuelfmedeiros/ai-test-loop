@@ -23,6 +23,7 @@ import json
 import os
 import pathlib
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -79,6 +80,77 @@ def _has(root: str, *names: str) -> bool:
     return any(os.path.exists(os.path.join(root, n)) for n in names)
 
 
+def _glob_nivel(root: str, ext: str, limite: int = 2) -> list[str]:
+    """Arquivos com extensão `ext` até `limite` níveis de profundidade.
+
+    Só o alto da árvore: `*.sln`/`*.csproj`/`*.uproject` vivem na raiz do projeto.
+    Varrer o repo inteiro atrás de `*.csproj` custaria minutos e acharia os
+    gerados dentro de `obj/`, que não são o projeto do usuário.
+    """
+    achados: list[str] = []
+    base = os.path.abspath(root)
+    for dirpath, dirnames, filenames in os.walk(base):
+        rel = os.path.relpath(dirpath, base)
+        profundidade = 0 if rel == "." else rel.count(os.sep) + 1
+        if profundidade >= limite:
+            dirnames[:] = []
+            continue
+        dirnames[:] = [d for d in dirnames
+                       if d not in SKIP_DIRS and not d.startswith(".")]
+        for fn in filenames:
+            if fn.lower().endswith(ext):
+                achados.append(os.path.relpath(os.path.join(dirpath, fn), base))
+    return achados
+
+
+def detecta_jogo(root: str) -> dict:
+    """O projeto é jogo? Em qual engine? (medido em 02/12/2026)
+
+    Antes esta função não existia: um projeto Unity caía como "sem teste
+    detectável" e o usuário tomava *"nada chegou a rodar"* — o jogo mais difícil de
+    manter do mundo era o que o produto menos enxergava.
+
+    Ordem de precisão: marcadores exclusivos primeiro, `*.sln`/`*.csproj` por
+    último (um lib .NET qualquer também os tem).
+    """
+    info = {"engine": "", "tem_sln": False, "tem_csproj": False, "tem_cs": False}
+    sln = _glob_nivel(root, ".sln")
+    csproj = _glob_nivel(root, ".csproj")
+    uproject = _glob_nivel(root, ".uproject")
+    info["tem_sln"] = bool(sln)
+    info["tem_csproj"] = bool(csproj)
+
+    assets = os.path.isdir(os.path.join(root, "Assets"))
+    projectsettings = os.path.isdir(os.path.join(root, "ProjectSettings"))
+    packages = os.path.isfile(os.path.join(root, "Packages", "manifest.json"))
+
+    if (projectsettings and assets) or packages or os.path.isfile(
+            os.path.join(root, "ProjectSettings", "ProjectVersion.txt")):
+        info["engine"] = "unity"
+    elif os.path.isfile(os.path.join(root, "project.godot")):
+        info["engine"] = "godot"
+    elif uproject:
+        info["engine"] = "unreal"
+    elif sln or csproj:
+        info["engine"] = "dotnet"
+
+    # Há código C# para os guardas olharem?
+    if info["engine"] in ("unity", "godot", "dotnet") or assets:
+        for dirpath, dirnames, filenames in os.walk(root):
+            dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS]
+            if any(fn.endswith(".cs") for fn in filenames):
+                info["tem_cs"] = True
+                break
+            if dirpath.count(os.sep) - os.path.abspath(root).count(os.sep) > 5:
+                break
+    return info
+
+
+def guard_path() -> str:
+    """Caminho do guarda de jogo, ao lado deste módulo (funciona no repo e no wheel)."""
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)), "game_guard.py")
+
+
 def _modulo_py(nome: str) -> bool:
     """True só se o módulo importa neste interpretador — não adivinha por 'which'."""
     try:
@@ -131,6 +203,19 @@ def _detect(root: str) -> dict:
         info["langs"].append("go")
     if _has(root, "Cargo.toml"):
         info["langs"].append("rust")
+
+    # Projeto de JOGO. Antes não existia aqui: um Unity caía como "sem teste
+    # detectável" e o usuário tomava "nada chegou a rodar" (medido 02/12/2026
+    # contra o Super Hero Royale do El Gato). O jogo é o caso onde a qualidade
+    # mais quebra e onde o produto mais precisa enxergar.
+    jogo = detecta_jogo(root)
+    if jogo["engine"]:
+        info["game"] = jogo
+        info["project_type"] = f"jogo-{jogo['engine']}"
+        if jogo["engine"] != "unity":
+            info["langs"].append(jogo["engine"])
+        if jogo["tem_sln"] or jogo["tem_csproj"]:
+            info["langs"].append("dotnet")
 
     info["test_dir"] = any(os.path.isdir(os.path.join(root, d))
                            for d in ("tests", "test", "__tests__", "spec"))
@@ -246,7 +331,128 @@ def _checks(root: str, info: dict) -> tuple[list[dict], list[dict]]:
         checks.append({"name": "padrão do código", "cmd": f"{pm} run lint",
                        "weight": 10, "timeout_s": 300, "cwd": root, "required": False})
 
+    _checks_jogo(root, info, checks, faltando)
+    _check_acao(root, checks)
+
     return checks, faltando
+
+
+def _check_acao(root: str, checks: list) -> None:
+    """Contrato de ação do worker, quando há relato para conferir (opt-in).
+
+    Só entra com `ATL_ACTION_LOG` apontando o relato: sem ele, o check não é
+    emitido (nunca FAIL de ambiente). É o "fechou o jogo sem falar": toda
+    mudança no repo tem de estar citada numa linha `AÇÃO:` do relato.
+    """
+    relato = os.environ.get("ATL_ACTION_LOG")
+    if not relato or not os.path.isdir(os.path.join(root, ".git")):
+        return
+    checks.append({"name": "toda mudança declarada",
+                   "cmd": (f"{shlex.quote(sys.executable)} "
+                           f"{shlex.quote(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'action_guard.py'))} "
+                           f"--root {shlex.quote(root)} --log {shlex.quote(os.path.abspath(relato))}"),
+                   "weight": 15, "timeout_s": 120, "cwd": root})
+
+
+def _guard_cmd(root: str, check: str) -> str:
+    """Comando do guarda de jogo, com aspas em tudo que pode ter espaço no caminho."""
+    return f"{shlex.quote(sys.executable)} {shlex.quote(guard_path())} --check {check} --root {shlex.quote(root)}"
+
+
+def _checks_jogo(root: str, info: dict, checks: list, faltando: list) -> None:
+    """Checagens de projeto de jogo (Unity/Godot-dotnet), sem inventar veredito.
+
+    Só entra o que dá para julgar sem a engine instalada:
+
+    - compilação C# pelo .NET SDK (o "remendo atrás da parede" que não compila);
+    - testes EditMode, quando o projeto declara um projeto de teste;
+    - três guardas determinísticos (projeto pinado, caches fora do git, Laço
+      sem freio) — o último é a assinatura do "El Print" que estourou o limite
+      de tokens na live.
+
+    O que depende do Editor aberto (PlayMode, screenshot de cena) NÃO entra:
+    diria "não deu para checar" com o motivo, que é a verdade.
+    """
+    jogo = (info.get("game") or {})
+    engine = jogo.get("engine") or ""
+    if engine not in ("unity", "godot", "dotnet"):
+        if engine == "unreal":
+            faltando.append({"nome": "compilação do jogo",
+                             "motivo": "projeto Unreal precisa do Unreal Build Tool "
+                                       "(não detectado nesta máquina)"})
+        return
+
+    tem_dotnet = bool(shutil.which("dotnet"))
+    if not tem_dotnet:
+        faltando.append({"nome": "compilação do jogo",
+                         "motivo": "dotnet não está instalado (Unity e Godot com C# "
+                                   "compilam pelo .NET SDK: dotnet build)"})
+    else:
+        if jogo.get("tem_sln"):
+            checks.append({"name": "compilação do jogo", "cmd": "dotnet build -nologo -v q",
+                           "weight": 30, "timeout_s": 900, "cwd": root})
+        else:
+            csprojs = _glob_nivel(root, ".csproj")
+            if csprojs:
+                alvo = shlex.quote(csprojs[0])
+                checks.append({"name": "compilação do jogo", "cmd": f"dotnet build {alvo} -nologo -v q",
+                               "weight": 30, "timeout_s": 900, "cwd": root})
+            else:
+                faltando.append({"nome": "compilação do jogo",
+                                 "motivo": "nenhum .sln ou .csproj para compilar nesta pasta"})
+
+        proj_teste = _projeto_teste(root)
+        if proj_teste:
+            checks.append({"name": "testes de unidade (EditMode)",
+                           "cmd": f"dotnet test {shlex.quote(proj_teste)} --nologo -v q",
+                           "weight": 20, "timeout_s": 900, "cwd": root})
+        else:
+            faltando.append({"nome": "testes de unidade (EditMode)",
+                             "motivo": "o projeto não declara um projeto de teste "
+                                       "(Unity Test Framework / Assembly-CSharp-Editor-Tests)"})
+
+    if engine == "unity":
+        checks.append({"name": "projeto Unity completo",
+                       "cmd": _guard_cmd(root, "unity-project"),
+                       "weight": 10, "timeout_s": 120, "cwd": root})
+
+    # Só quando existe log em Logs/: sem log não há o que julgar, e emitir a
+    # checagem seria convidar um FAIL que não é do projeto.
+    if _tem_log(root):
+        checks.append({"name": "log sem exceção ou crash",
+                       "cmd": _guard_cmd(root, "log-limpo"),
+                       "weight": 15, "timeout_s": 120, "cwd": root})
+
+    guardas = [("unity-gitignore", "caches fora do git", 10),
+               ("elprint-guard", "nenhum laço sem freio", 20)]
+    if os.path.isdir(os.path.join(root, ".git")):
+        guardas.append(("unity-untracked", "nada de cache versionado", 10))
+    for check, rotulo, peso in guardas:
+        checks.append({"name": rotulo, "cmd": _guard_cmd(root, check),
+                       "weight": peso, "timeout_s": 180, "cwd": root})
+
+
+def _tem_log(root: str) -> bool:
+    """Existe pelo menos um log em `Logs/` para o guarda julgar?"""
+    pasta = os.path.join(root, "Logs")
+    for dirpath, _dirnames, filenames in os.walk(pasta):
+        if any(fn.lower().endswith((".log", ".txt")) for fn in filenames):
+            return True
+    return False
+
+
+def _projeto_teste(root: str) -> str | None:
+    """Projeto de teste .NET do jogo, se existir (EditMode)."""
+    for rel in _glob_nivel(root, ".csproj", limite=3):
+        base = os.path.basename(rel).lower()
+        if "test" in base or "tests" in base:
+            return rel
+    for alvo in ("Assets/Tests/EditMode", "Tests", "tests"):
+        if os.path.isdir(os.path.join(root, alvo)):
+            achados = _glob_nivel(os.path.join(root, alvo), ".csproj", limite=1)
+            if achados:
+                return os.path.relpath(os.path.join(root, alvo, achados[0]), root)
+    return None
 
 
 def inspect(root: str) -> dict:
@@ -330,7 +536,8 @@ def build_config(root: str, alvo: str = "") -> tuple[dict, list[dict], dict]:
         pass
 
     cfg = {"name": pname, "threshold": 85, "max_rounds": 1, "checks": checks,
-           "modo_rapido": True}
+           "modo_rapido": True, "project_type": info.get("project_type", ""),
+           "engine": (info.get("game") or {}).get("engine", "")}
     return cfg, faltando, achados
 
 

@@ -57,6 +57,11 @@ function parseArgs(argv) {
     migrateConfig: false,
     approveRunner: false,
     approveRunnerReason: null,
+    budgetS: null,
+    vistoria: false,
+    bakeoff: false,
+    baseline: false,
+    resetBaseline: false,
     help: false,
   };
   for (let i = 0; i < argv.length; i += 1) {
@@ -87,7 +92,15 @@ function parseArgs(argv) {
       i += 1;
       if (i >= argv.length) die("--approve-by needs a value\n" + USAGE);
       out.approveBy = argv[i];
-    } else if (a === "--migrate-config") out.migrateConfig = true;
+    } else if (a === "--budget-s") {
+      i += 1;
+      if (i >= argv.length) die("--budget-s needs a number\n" + USAGE);
+      out.budgetS = Number.parseFloat(argv[i]);
+    } else if (a === "--vistoria") out.vistoria = true;
+    else if (a === "--bakeoff") out.bakeoff = true;
+    else if (a === "--migrate-config") out.migrateConfig = true;
+    else if (a === "--baseline") out.baseline = true;
+    else if (a === "--reset-baseline") out.resetBaseline = true;
     else if (a === "--approve-runner") out.approveRunner = true;
     else if (a === "--approve-runner-reason") {
       i += 1;
@@ -566,12 +579,28 @@ function main() {
   }
 
   const results = [];
+  // Orçamento por rodada (espelho do .py): o que não rodar no tempo vira "não
+  // deu para checar" no relatório, NUNCA FAIL. Nota sai parcial, com motivo.
+  const orcamLimite = Number(args.budgetS || process.env.ATL_BUDGET_S || 0) || 0;
+  const orcamInicio = Date.now();
+  const orcamNaoRodados = [];
+  const orcamEsgotado = () => orcamLimite > 0
+    && (Date.now() - orcamInicio) / 1000 >= orcamLimite;
+
   for (const chk of cfg.checks) {
     if (!args.quiet) {
       const nm = chk.name || String(chk.cmd).slice(0, 40);
       process.stderr.write(`[loop_runner] round ${roundNo}: running ${JSON.stringify(nm)} ...\n`);
     }
+    if (orcamEsgotado()) {
+      orcamNaoRodados.push(chk.name || String(chk.cmd).slice(0, 40));
+      continue;
+    }
     results.push(runCheck(chk));
+  }
+  const orcamGasto = (Date.now() - orcamInicio) / 1000;
+  for (const n of orcamNaoRodados) {
+    process.stderr.write(`[orçamento] não rodou por falta de tempo: ${n}\n`);
   }
 
   // Modo rápido: falta de dependência do projeto não é falha do projeto. Só neste
@@ -588,6 +617,11 @@ function main() {
     results.length = 0;
     results.push(...mantidos);
     faltando = faltando.concat(faltDep);
+  }
+
+  // Orçamento: o que não rodou entra como "não deu para checar" (paridade com o .py).
+  for (const n of orcamNaoRodados) {
+    faltando.push({ nome: n, motivo: "orçamento da rodada esgotado (--budget-s)" });
   }
 
   const value = score(results);
@@ -651,8 +685,31 @@ function main() {
     }
   }
 
-  const gate =
+  // `let` de propósito: o memorial de regressão reavalia o gate depois de somar
+// os gaps recorrentes (espelho do .py, que reatribui `gate`).
+  let gate =
     value >= threshold && blocking.length === 0 && gapBlock.length === 0;
+
+  // ── Memorial de regressão (--baseline), espelho do .py ───────────────────
+  // Falta que VOLTA é pior que falta nova: a rodada anterior já tinha passado
+  // por ela. As recorrentes viram veto (`gapBlock`), não desconto.
+  const ledger = require("./regression_ledger");
+  let regResumo = null;
+  const ledgerPath = path.join(dir, `.${stem}-known-bugs.json`);
+  if ((args.baseline || args.resetBaseline) && args.resetBaseline) {
+    try { fs.rmSync(ledgerPath, { force: true }); } catch (_) { /* não existia */ }
+  }
+  if (args.baseline || args.resetBaseline) {
+    regResumo = ledger.aplica(ledgerPath, results);
+    const regGaps = ledger.gapsDeRegressao(regResumo);
+    if (regGaps.length) {
+      gapBlock.push(...regGaps);
+      // veto recalcula o gate: no Python o `gate` é reatribuído aqui também.
+      // Sem isso o JSON diria gate=passed com blocking_gap preenchido (medido
+      // no espelho: relatório e stdout discordavam).
+      gate = value >= threshold && blocking.length === 0 && gapBlock.length === 0;
+    }
+  }
 
   const now = new Date();
   const ts = now.toISOString().replace(/\.\d{3}Z$/, "Z");
@@ -669,6 +726,11 @@ function main() {
     gaps,
     non_blocking_gaps: soft,
     blocking_gaps_hit: gapBlock,
+    orcamento: { limite_s: orcamLimite, gasto_s: Math.round(orcamGasto * 100) / 100,
+      nao_rodados: orcamNaoRodados },
+    regressoes: regResumo ? regResumo.recorrentes : [],
+    regressoes_novas: regResumo ? regResumo.novas : [],
+    regressoes_corrigidas: regResumo ? regResumo.corrigidas : [],
     config_sha256: fp,
     runner: runnerFp,
     runner_drift: runnerDrift,
@@ -751,35 +813,60 @@ function main() {
     if (linha) process.stdout.write(`${linha}\n`);
   }
 
+  if (orcamLimite) {
+    process.stdout.write(`ORCAMENTO: limite=${orcamLimite.toFixed(0)}s gasto=${orcamGasto.toFixed(1)}s ` +
+      `nao_rodados=${orcamNaoRodados.length}\n`);
+  }
+    if (orcamNaoRodados.length) {
+    process.stdout.write(`PARTIAL=${orcamNaoRodados.length} — nota alta com checagem sem rodar; leia ORCAMENTO\n`);
+  }
+// Cartão de vistoria (espelho do .py): a leitura de quem não é programador.
+  // Cartão que aprova reprovado é pior que não ter cartão — `gate` é string,
+  // nunca truthiness (medido 02/12/2026: "failed" aprovou com nota 40).
+  if (args.vistoria) {
+    try {
+      const { cartaoDeResultados } = require("./vistoria");
+      process.stdout.write(`${cartaoDeResultados(cfg, results, value, report.gate, faltando,
+        regResumo ? regResumo.recorrentes.length : 0, orcamNaoRodados.length)}\n`);
+    } catch (e) {
+      process.stderr.write(`[aviso] cartão de vistoria falhou: ${e.name}: ${e.message}\n`);
+    }
+  }
   process.stdout.write(`SCORE=${value}\n`);
   process.stdout.write(`THRESHOLD=${threshold}\n`);
+  if (regResumo) {
+    process.stdout.write(
+      `REGRESSOES: novas=${regResumo.novas.length} ` +
+        `recorrentes=${regResumo.recorrentes.length} ` +
+        `corrigidas=${regResumo.corrigidas.length} ` +
+        `em_aberto=${regResumo.total_open}\n`,
+    );
+  }
   if (inconclusivo) {
     process.stdout.write("GATE=inconclusive (nada com peso cheio chegou a rodar — veja o que falta instalar)\n");
+  } else if (runnerDrift) {
+    process.stdout.write(
+      `GATE=blocked (round ${roundNo}/${cfg.max_rounds}) — motivo=runner_drift: o critic ` +
+        `foi alterado no repo (py ${runnerFp.py_sha256.slice(0, 12)} != esperado ` +
+        `${(esperadoPy || "").slice(0, 12)}); corrija o runner ou use --approve-runner ` +
+        '--approve-runner-reason "<motivo>"\n',
+    );
+  } else if (driftInvalida) {
+    process.stdout.write(
+      `GATE=blocked (round ${roundNo}/${cfg.max_rounds}) — motivo=config_drift: regua ` +
+        `alterada sem aprovacao (${drift.expected.slice(0, 12)} -> ${drift.actual.slice(0, 12)}); ` +
+        `reexecute com --approve ${approveEsperado} --approve-by Roger` +
+        (driftMotivo ? ` [${driftMotivo}]` : "") + "\n",
+    );
+  } else if (gapBlock.length) {
+    process.stdout.write(
+      `GATE=blocked (round ${roundNo}/${cfg.max_rounds}) — motivo=blocking_gap: ` +
+        `${gapBlock.length} gap(s) bloqueante(s): ${gapBlock.join("; ").slice(0, 300)}\n`,
+    );
+  } else if (blocking.length) {
+    process.stdout.write(`GATE=blocked (round ${roundNo}/${cfg.max_rounds}) — check(s) severity=block falharam: ${blocking.map((c) => c.name).join(", ")}\n`);
   } else {
-    if (runnerDrift) {
-      process.stdout.write(
-        `GATE=blocked (round ${roundNo}/${cfg.max_rounds}) — motivo=runner_drift: o critic ` +
-          `foi alterado no repo (py ${runnerFp.py_sha256.slice(0, 12)} != esperado ` +
-          `${(esperadoPy || "").slice(0, 12)}); corrija o runner ou use --approve-runner ` +
-          '--approve-runner-reason "<motivo>"\n',
-      );
-    } else if (driftInvalida) {
-      process.stdout.write(
-        `GATE=blocked (round ${roundNo}/${cfg.max_rounds}) — motivo=config_drift: regua ` +
-          `alterada sem aprovacao (${drift.expected.slice(0, 12)} -> ${drift.actual.slice(0, 12)}); ` +
-          `reexecute com --approve ${approveEsperado} --approve-by Roger` +
-          (driftMotivo ? ` [${driftMotivo}]` : "") + "\n",
-      );
-    } else if (gapBlock.length) {
-      process.stdout.write(
-        `GATE=blocked (round ${roundNo}/${cfg.max_rounds}) — motivo=blocking_gap: ` +
-          `${gapBlock.length} gap(s) bloqueante(s): ${gapBlock.join("; ").slice(0, 300)}\n`,
-      );
-    } else if (blocking.length) {
-      process.stdout.write(`GATE=blocked (round ${roundNo}/${cfg.max_rounds}) — check(s) severity=block falharam: ${blocking.map((c) => c.name).join(", ")}\n`);
-    } else {
-      process.stdout.write(`GATE=${gate ? "passed" : "failed"} (round ${roundNo}/${cfg.max_rounds})\n`);
-    }
+    process.stdout.write(`GATE=${gate ? "passed" : "failed"} (round ${roundNo}/${cfg.max_rounds})\n`);
   }
   process.stdout.write(`GAPS=${JSON.stringify(gaps)}\n`);
   if (soft.length) process.stdout.write(`NON_BLOCKING_GAPS=${JSON.stringify(soft)}\n`);

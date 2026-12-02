@@ -31,7 +31,9 @@ ALVOS = [
     RAIZ / "skills" / "ai-test-loop" / "scripts",
     RAIZ / "ai_test_loop" / "scripts",
 ]
-ARQUIVOS = ["loop_runner.py", "loop_runner.js", "gate_core.py", "repo_probe.py", "repo_probe.js"]
+ARQUIVOS = ["loop_runner.py", "loop_runner.js", "gate_core.py", "repo_probe.py", "repo_probe.js",
+            "game_guard.py", "game_guard.js", "regression_ledger.py", "regression_ledger.js",
+            "action_guard.py", "action_guard.js", "vistoria.py", "vistoria.js", "bakeoff.py"]
 
 
 def _sha(p: pathlib.Path) -> str:

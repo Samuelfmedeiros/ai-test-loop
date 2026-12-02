@@ -269,6 +269,73 @@ Telemetry never blocks and never waits: if the network is down the CLI runs exac
 Throwaway exploration, spike branches, and one-line answers where the cost of the loop exceeds the
 cost of being wrong. It is for artifacts a human will rely on.
 
+## Game projects (Unity, Godot, Unreal)
+
+A game repo is the case this tool used to miss completely: no `package.json`, no
+`pyproject.toml`, so the quick mode answered "nothing ran" — on the artifact where
+quality breaks the most. Measured on the Super Hero Royale streams (Dec 2026).
+
+```bash
+npx ai-test-loop --repo . --vistoria
+```
+
+```
+┌────────────────────────────────────────────────┐
+  NOTA 15/100   ( Precisa de 85 )   →  REPROVADO
+
+  1. nenhum laço sem freio — Print.cs:4 captura em Update()
+  2. log com exceção/crash: Logs/Editor.log:1
+  3. .gitignore não ignora: Library, Temp, Logs
+
+  Não deu para verificar (1): compilação do jogo (dotnet)
+└────────────────────────────────────────────────┘
+```
+
+What the game profile checks, without the engine installed:
+
+| Check | Catches |
+|---|---|
+| `dotnet build` on the solution | the "remendo" that does not compile |
+| EditMode tests (`dotnet test`) | only when a test project exists |
+| `unity-project` | `ProjectVersion.txt` missing / unpinned |
+| `unity-gitignore` | `Library/`, `Temp/`, `Logs/` about to be committed |
+| `unity-untracked` | cache already committed (blows up every scan) |
+| `elprint-guard` | `CaptureScreenshot`/`Debug.Log` inside `Update()` or `while(true)` without throttle — the tool that burned a monthly token budget live |
+| `log-limpo` | exception or crash recorded in `Logs/` |
+
+What it cannot judge (PlayMode tests, scene screenshots, in-engine profiling) is
+reported as "could not check" with the reason — never as failure, never as pass.
+
+## Regression ledger — the bug that comes back
+
+The measured failure this fixes: the agent says "fixed it", the defect is back the
+next day, and the report treats both runs the same. `--baseline` gives each
+failure a stable signature (line numbers, timings and counts do NOT create a new
+one) and a failure that returns becomes a **blocking gap**, not a score deduction:
+
+```bash
+npx ai-test-loop --repo . --vistoria              # round 1: novas=1 recorrentes=0
+npx ai-test-loop --repo . --vistoria              # round 2: GATE=blocked — regressão
+npx ai-test-loop --repo . --reset-baseline        # new cycle (not a lie: it resets)
+```
+
+```
+REGRESSOES: novas=0 recorrentes=1 corrigidas=0 em_aberto=1
+```
+
+## Budget and the action contract
+
+- `--budget-s 300`: a round that runs out of time reports the unrun checks as
+  "could not check" and prints `PARTIAL=n`. It never converts a timeout into a
+  project failure, and it never spends the whole night without telling you.
+- `ATL_ACTION_LOG=<file>`: every file changed in the repo must be cited in an
+  `AÇÃO:` line of the worker's report — the "closed the game without saying a word"
+  case. An action declared without any path also fails, listing the files.
+
+`npx ai-test-loop --help` lists all flags. The full test suite (222 assertions:
+game mode, ledger, budget, action contract, card, bake-off, parity) runs with
+`python3 tests/ -q` in the repo.
+
 ## Files
 
 | Path | What |
@@ -276,13 +343,21 @@ cost of being wrong. It is for artifacts a human will rely on.
 | `bin/cli.js` | the `npx` entry point (wrapper + telemetry) |
 | `scripts/loop_runner.js` | the deterministic critic, Node port — zero dependencies |
 | `scripts/loop_runner.py` | the same critic in Python (used by the pip package) |
+| `scripts/repo_probe.{py,js}` | quick mode: detects the project, builds the checks |
+| `scripts/game_guard.{py,js}` | game-project guards (Unity cache, El Print, log) |
+| `scripts/regression_ledger.{py,js}` | `--baseline` ledger of failures that return |
+| `scripts/action_guard.{py,js}` | every change must be declared in an `AÇÃO:` line |
+| `scripts/vistoria.{py,js}` | the 10-line card, pt-BR, no jargon |
+| `scripts/bakeoff.py` | N builders, same ruler, comparative score (pip only) |
 | `scripts/selftest.js` | 22 assertions covering every way a check can fail — `npm test` |
 | `SKILL.md` | the loop, the scoring rules, the fail-closed gate — drop it in your agent's skills dir |
 | `references/reviewer-prompt.md` | independent-review prompt, strict JSON output |
 | `references/scoring-rubric.md` | starting weights |
 | `templates/loop.example.json` | config with the usual check set |
 
-`npm test` runs the selftest. It needs nothing but node.
+`npm test` runs the selftest. It needs nothing but node. The repo suite
+(`python3 tests/ -q`) adds the game mode, the regression ledger, the action
+contract, the card and the Py/Node parity tests.
 
 ## Get the full pack
 

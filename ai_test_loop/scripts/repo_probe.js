@@ -121,6 +121,15 @@ function detect(root) {
   if (!info.langs.includes("python") && temTestePy(root)) info.langs.push("python");
   if (has(root, "go.mod")) info.langs.push("go");
   if (has(root, "Cargo.toml")) info.langs.push("rust");
+  // Projeto de JOGO (espelho de detecta_jogo no .py): antes um Unity caía como
+  // "sem teste detectável" e o usuário tomava "nada chegou a rodar".
+  const jogo = detectaJogo(root);
+  if (jogo.engine) {
+    info.game = jogo;
+    info.projectType = `jogo-${jogo.engine}`;
+    if (jogo.engine !== "unity") info.langs.push(jogo.engine);
+    if (jogo.temSln || jogo.temCsproj) info.langs.push("dotnet");
+  }
   info.testDir = ["tests", "test", "__tests__", "spec"].some((d) => fs.existsSync(path.join(root, d)));
   return info;
 }
@@ -152,6 +161,8 @@ function checks(root, info) {
   const list = [];
   const faltando = [];
   const langs = new Set(info.langs);
+  checksJogo(root, info, list, faltando);
+  checkAcao(root, list);
 
   if (langs.has("python") && temTestePy(root)) {
     list.push({ name: "testes automáticos (Python)", cmd: pytestCmd(),
@@ -197,6 +208,161 @@ function checks(root, info) {
       weight: 10, timeout_s: 300, cwd: root, required: false });
   }
   return [list, faltando];
+}
+
+// ---------------------------------------------------------------- projeto de jogo
+// Espelho fiel de `detecta_jogo` / `_checks_jogo` do repo_probe.py. Os dois têm de
+// devolver a MESMA lista de checks para o mesmo projeto: veredito diferente entre
+// npm e pip seria o pior defeito do modo rápido. Paridade cobrada em
+// tests/test_game_paridade.py, que roda os dois no mesmo fixture.
+const CACHE_DIRS_JS = ["Library", "Temp", "Logs", "Obj", "obj", "Build", "Builds"];
+
+function globNivel(root, ext, limite = 2) {
+  const achados = [];
+  function andar(dir, prof) {
+    if (prof >= limite) return;
+    let nomes;
+    try { nomes = fs.readdirSync(dir, { withFileTypes: true }); } catch (_) { return; }
+    for (const e of nomes) {
+      if (e.isDirectory()) {
+        if (e.name.startsWith(".") || e.name === "node_modules") continue;
+        andar(path.join(dir, e.name), prof + 1);
+      } else if (e.name.toLowerCase().endsWith(ext)) {
+        achados.push(path.relative(root, path.join(dir, e.name)));
+      }
+    }
+  }
+  andar(root, 0);
+  return achados;
+}
+
+function detectaJogo(root) {
+  const info = { engine: "", temSln: false, temCsproj: false, temCs: false };
+  const sln = globNivel(root, ".sln");
+  const csproj = globNivel(root, ".csproj");
+  info.temSln = sln.length > 0;
+  info.temCsproj = csproj.length > 0;
+
+  const assets = fs.existsSync(path.join(root, "Assets"));
+  const projectSettings = fs.existsSync(path.join(root, "ProjectSettings"));
+  const packages = fs.existsSync(path.join(root, "Packages", "manifest.json"));
+
+  if ((projectSettings && assets) || packages
+      || fs.existsSync(path.join(root, "ProjectSettings", "ProjectVersion.txt"))) {
+    info.engine = "unity";
+  } else if (fs.existsSync(path.join(root, "project.godot"))) {
+    info.engine = "godot";
+  } else if (globNivel(root, ".uproject").length) {
+    info.engine = "unreal";
+  } else if (info.temSln || info.temCsproj) {
+    info.engine = "dotnet";
+  }
+
+  if (["unity", "godot", "dotnet"].includes(info.engine) || assets) {
+    const skip = new Set([".git", "node_modules", "__pycache__", ...CACHE_DIRS_JS]);
+    let achou = false;
+    function andaCs(dir, prof) {
+      if (achou || prof > 5) return;
+      let nomes;
+      try { nomes = fs.readdirSync(dir, { withFileTypes: true }); } catch (_) { return; }
+      for (const e of nomes) {
+        if (e.isDirectory()) { if (!skip.has(e.name)) andaCs(path.join(dir, e.name), prof + 1); }
+        else if (e.name.endsWith(".cs")) { achou = true; return; }
+      }
+    }
+    andaCs(root, 0);
+    info.temCs = achou;
+  }
+  return info;
+}
+
+function guardCmd(root, check) {
+  const guard = path.join(__dirname, "game_guard.js");
+  const raiz = root.includes(" ") ? JSON.stringify(root) : root;
+  return `node ${guard} --check ${check} --root ${raiz}`;
+}
+
+function projetoTeste(root) {
+  for (const rel of globNivel(root, ".csproj", 3)) {
+    if (/test/i.test(path.basename(rel))) return rel;
+  }
+  for (const alvo of ["Assets/Tests/EditMode", "Tests", "tests"]) {
+    const achados = globNivel(path.join(root, alvo), ".csproj", 1);
+    if (achados.length) return path.relative(root, path.join(root, alvo, achados[0]));
+  }
+  return null;
+}
+
+// Contrato de ação (opt-in via ATL_ACTION_LOG), espelho de _check_acao no .py.
+function checkAcao(root, list) {
+  if (!process.env.ATL_ACTION_LOG) return;
+  if (!fs.existsSync(path.join(root, ".git"))) return;
+  const guard = path.join(__dirname, "action_guard.js");
+  const log = path.resolve(process.env.ATL_ACTION_LOG);
+  list.push({ name: "toda mudança declarada",
+    cmd: `node ${guard} --root ${root} --log ${log}`, weight: 15, timeout_s: 120, cwd: root });
+}
+
+function temLog(root) {
+  try { return fs.readdirSync(path.join(root, 'Logs'), { withFileTypes: true })
+    .some((e) => e.isFile() && /\.(log|txt)$/i.test(e.name)); } catch (_) { return false; }
+}
+
+function checksJogo(root, info, list, faltando) {
+  const jogo = info.game || {};
+  const engine = jogo.engine || "";
+  if (!["unity", "godot", "dotnet"].includes(engine)) {
+    if (engine === "unreal") {
+      faltando.push({ nome: "compilação do jogo",
+        motivo: "projeto Unreal precisa do Unreal Build Tool (não detectado nesta máquina)" });
+    }
+    return;
+  }
+  if (!which("dotnet")) {
+    faltando.push({ nome: "compilação do jogo",
+      motivo: "dotnet não está instalado (Unity e Godot com C# compilam pelo .NET SDK: dotnet build)" });
+  } else if (jogo.temSln) {
+    list.push({ name: "compilação do jogo", cmd: "dotnet build -nologo -v q",
+      weight: 30, timeout_s: 900, cwd: root });
+  } else {
+    const primeiro = globNivel(root, ".csproj")[0];
+    if (primeiro) {
+      list.push({ name: "compilação do jogo",
+        cmd: `dotnet build ${primeiro} -nologo -v q`, weight: 30, timeout_s: 900, cwd: root });
+    } else {
+      faltando.push({ nome: "compilação do jogo",
+        motivo: "nenhum .sln ou .csproj para compilar nesta pasta" });
+    }
+  }
+
+  if (which("dotnet")) {
+    const proj = projetoTeste(root);
+    if (proj) {
+      list.push({ name: "testes de unidade (EditMode)",
+        cmd: `dotnet test ${proj} --nologo -v q`, weight: 20, timeout_s: 900, cwd: root });
+    } else {
+      faltando.push({ nome: "testes de unidade (EditMode)",
+        motivo: "o projeto não declara um projeto de teste (Unity Test Framework / Assembly-CSharp-Editor-Tests)" });
+    }
+  }
+
+  if (engine === "unity") {
+    list.push({ name: "projeto Unity completo", cmd: guardCmd(root, "unity-project"),
+      weight: 10, timeout_s: 120, cwd: root });
+  }
+  // Só com log em Logs/: sem log não há o que julgar (espelho do .py).
+  if (temLog(root)) {
+    list.push({ name: "log sem exceção ou crash", cmd: guardCmd(root, "log-limpo"),
+      weight: 15, timeout_s: 120, cwd: root });
+  }
+  const guardas = [["unity-gitignore", "caches fora do git", 10],
+    ["elprint-guard", "nenhum laço sem freio", 20]];
+  if (fs.existsSync(path.join(root, ".git"))) {
+    guardas.push(["unity-untracked", "nada de cache versionado", 10]);
+  }
+  for (const [check, rotulo, peso] of guardas) {
+    list.push({ name: rotulo, cmd: guardCmd(root, check), weight: peso, timeout_s: 180, cwd: root });
+  }
 }
 
 function inspect(root) {
@@ -257,8 +423,11 @@ function buildConfig(root, alvo) {
   const info = detect(root);
   const [list, faltando] = checks(root, info);
   const achados = inspect(root);
+  // project_type/engine viajam na config: o relatório e o cartão de vistoria usam
+  // para dizer "projeto de jogo (Unity)" em vez de fingir que é um app web.
   return [{ name: nomeProjeto(root, alvo), threshold: 85, max_rounds: 1, checks: list,
-    modo_rapido: true }, faltando, achados];
+    modo_rapido: true, project_type: info.projectType || "",
+    engine: (info.game || {}).engine || "" }, faltando, achados];
 }
 
 const DEP_ERROR = /No module named ['"]?(?:\.?)([\w.]+)/;
