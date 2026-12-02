@@ -69,9 +69,17 @@ class TestDeteccao(unittest.TestCase):
         self.assertEqual(cfg["name"], "requests")
 
     def test_projeto_vazio_nao_inventa_check(self):
+        """Contrato novo (02/12/2026, pacote honesto): projeto sem stack conhecida
+        NÃO ganha checagem de teste inventada, mas também não fica sem nota — o
+        probe `hygiene` mede o que vale para qualquer projeto (README, licença,
+        .gitignore). Antes este teste exigia `checks == []`; exigir zero hoje seria
+        exigir o "nada rodou" que o produto existe para não dar."""
         d = _proj({"leiame.txt": "nada aqui\n"})
         cfg, _, _ = repo_probe.build_config(d)
-        self.assertEqual(cfg["checks"], [])
+        nomes = [c["name"] for c in cfg["checks"]]
+        self.assertFalse(any("testes autom" in n or "montagem" in n for n in nomes), nomes)
+        self.assertTrue(any(n in nomes for n in ("README presente", ".gitignore cobre o básico")), nomes)
+        self.assertIn("hygiene", cfg.get("probes", []), "pacote honesto não rodou")
 
     def test_projeto_node_com_node_test_ganha_check(self):
         """`node --test` + *.test.js é o padrão do Node moderno, sem dependência.

@@ -22,6 +22,10 @@ function normaliza(texto) {
     .normalize('NFKD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase();
+  t = t.replace(/\d{4}-\d{2}-\d{2}[t ]\d{2}:\d{2}:\d{2}/g, '<ts>');
+  t = t.replace(/\b\d{2}:\d{2}:\d{2}\b/g, '<hora>');
+  t = t.replace(/\[\s*<ts>\s*\]|\[\s*<hora>\s*\]/g, '');
+  t = t.replace(/^[\[\]\s]+/, '').replace(/[\[\]\s]+$/, '');
   t = t.replace(/\b\d+(?:[.,]\d+)?\s*(?:ms|s|segundos?)\b/g, '<tempo>');
   t = t.replace(/\b\d+\s*(?:passed|failed|error|errors)\b/g, '<contagem>');
   t = t.replace(/line\s+\d+/g, 'line <n>');

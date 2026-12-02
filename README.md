@@ -336,6 +336,29 @@ REGRESSOES: novas=0 recorrentes=1 corrigidas=0 em_aberto=1
 game mode, ledger, budget, action contract, card, bake-off, parity) runs with
 `python3 tests/ -q` in the repo.
 
+
+## Automatic, and honest about what it cannot judge (02/12/2026)
+
+Nothing to configure for the usual stacks — and when a stack is new, Roger says
+what it can and cannot measure instead of guessing:
+
+```
+$ npx ai-test-loop --repo ./engine-nova
+  FAIL  README presente               w=15
+  FAIL  nenhum segredo versionado     w=25
+  ...
+  Não deu para verificar: testes automáticos (nenhuma suíte detectada)
+```
+
+Detect in three layers: project markers, then the CONTENT of the code, then a
+command that actually exists on the machine. New stacks enter as a file in
+`probes/` (`probes/jogo.py` for Unity/Godot/Unreal, `probes/hygiene.py` as the
+floor that runs everywhere) — never as an edit to the runner, and never as a
+config you have to write.
+
+`tests/test_probes.py` proves the extension point: drop a file in `probes/` and
+it shows up in the scan, and the Node mirror returns the same check list.
+
 ## Files
 
 | Path | What |
@@ -343,6 +366,7 @@ game mode, ledger, budget, action contract, card, bake-off, parity) runs with
 | `bin/cli.js` | the `npx` entry point (wrapper + telemetry) |
 | `scripts/loop_runner.js` | the deterministic critic, Node port — zero dependencies |
 | `scripts/loop_runner.py` | the same critic in Python (used by the pip package) |
+| `probes/` | stack registry: `jogo` (Unity/Godot/Unreal) and `hygiene` (the floor for any stack) |
 | `scripts/repo_probe.{py,js}` | quick mode: detects the project, builds the checks |
 | `scripts/game_guard.{py,js}` | game-project guards (Unity cache, El Print, log) |
 | `scripts/regression_ledger.{py,js}` | `--baseline` ledger of failures that return |

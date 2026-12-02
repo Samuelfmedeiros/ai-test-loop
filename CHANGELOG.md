@@ -3,6 +3,49 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 Versionamento: [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.4.0] — 2026-12-02
+
+### Adicionado
+
+- **Detecção automática em 3 camadas + registro de probes (`probes/`).** A
+  reclamação medida: "para de me fazer configurar". Camadas: marcador de projeto
+  → CONTEÚDO do código (projeto Unity versionado pela metade ainda é Unity) →
+  comando que existe de verdade na máquina. Stack nova entra como ARQUIVO em
+  `probes/`, não como edição do runner — `tests/test_probes.py` prova: arquivo
+  novo aparece na varredura sozinho, projeto web não recebe guarda de jogo, e o
+  espelho Node devolve a mesma lista de checks.
+- **Pacote honesto (`probes/hygiene.py`).** Repo de stack desconhecida ganhava
+  "nenhum teste automático encontrado" + exit 2. Agora recebe 6 checagens reais
+  (README, licença, segredo versionado, `.env` versionado, caminho pessoal,
+  `.gitignore`) e nota PARCIAL com o motivo — nunca verde falso, nunca "nada
+  rodou". `hygiene_guard.{py,js}` recomputa em runtime: o probe decide o que
+  emitir, a guarda dá o veredito.
+- **Release critic (`scripts/release_critic.py`).** Prova ANTES de publicar o
+  que já custou release: wheel com todos os `.py` (armadilha 14/11), instala e
+  roda em venv limpo, npm sobrevive sem Python no PATH, `npm pack` com todos os
+  `.js`, versão igual em npm e código, atribuição do README, cópias
+  sincronizadas. Roda o `publica-py.sh --dry` canônico — buildar do repo
+  publicaria o ESPELHO (armadilha nº1 da skill). 100/85 no estado atual.
+- **Orçamento de build no `publica-py.sh`.** Medido: sem `uv` no host, o venv de
+  build falhava CALADO e a publicação "passava" sem artefato. Agora cai para
+  `python -m venv` e FALHA ALTO se nenhum dos dois existir.
+
+### Corrigido
+
+- **`GATE=inconclusive` com checks que rodaram e falharam.** O detector de "algo
+  rodou" só olhava `N passed`; os guardas (`PASS x`/`FAIL x`, uma linha) rodavam,
+  reprovavam, e o runner acusava ambiente. Corrigido nos dois runners.
+- **Guarda de laço reprovava código correto** (`Time.frameCount` no nome do
+  arquivo passava por freio) — correção da 1.3.0, agora coberta também no probe
+  `jogo` e no aceite.
+- **Paridade do rodapé**: probes, guardas e memorial espelhados em Node; teste
+  de paridade cobra cada módulo novo.
+
+### Proveno
+
+- 236 asserts (`python3 tests/ -q`) + selftest Node + aceite do modo jogo com
+  3 defeitos semeados e paridade Py/Node no SCORE.
+
 ## [1.3.0] — 2026-12-02
 
 ### Adicionado

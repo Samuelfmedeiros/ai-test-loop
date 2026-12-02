@@ -423,11 +423,30 @@ function buildConfig(root, alvo) {
   const info = detect(root);
   const [list, faltando] = checks(root, info);
   const achados = inspect(root);
+
+  // Registro de probes (probes/): espelho do hook no .py. Roda DEPOIS dos checks
+  // nativos e NUNCA sobrescreve — hygiene garante piso de nota para stack
+  // desconhecida, jogo cobre o que o core não via.
+  let probesUsados = [];
+  try {
+    const probes = require("../probes");
+    const cons = probes.rodar(root, { langs: info.langs, achados });
+    for (const c of cons.checks) {
+      if (!list.some((x) => x.name === c.name)) list.push(c);
+    }
+    for (const f of cons.faltando) {
+      if (!faltando.some((x) => x.nome === f.nome)) faltando.push(f);
+    }
+    probesUsados = cons.probes;
+  } catch (e) {
+    process.stderr.write(`[aviso] probes indisponíveis: ${e.name}: ${e.message}\n`);
+  }
+
   // project_type/engine viajam na config: o relatório e o cartão de vistoria usam
   // para dizer "projeto de jogo (Unity)" em vez de fingir que é um app web.
   return [{ name: nomeProjeto(root, alvo), threshold: 85, max_rounds: 1, checks: list,
     modo_rapido: true, project_type: info.projectType || "",
-    engine: (info.game || {}).engine || "" }, faltando, achados];
+    engine: (info.game || {}).engine || "", probes: probesUsados }, faltando, achados];
 }
 
 const DEP_ERROR = /No module named ['"]?(?:\.?)([\w.]+)/;
@@ -456,7 +475,8 @@ function reclassify(results) {
   return [mantidos, faltando];
 }
 
-const RODOU = /\b(\d+)\s+passed\b|\b\d+\s+tests?\s+passed\b/;
+// Espelho do .py: `^PASS ` / `^FAIL ` também prova que rodou (guarda de uma linha).
+const RODOU = /\b(\d+)\s+passed\b|\b\d+\s+tests?\s+passed\b|^(?:PASS|FAIL)\s/m;
 // `node --test` não diz "N passed": imprime `ℹ pass 3` / `ℹ fail 1` (spec) ou
 // `# pass 3` (TAP). Sem esta segunda forma, um projeto com node:test rodava e o
 // relatório dizia "nada chegou a rodar". `fail > 0` também prova que rodou — ler
@@ -467,7 +487,12 @@ function rodouDeVerdade(results) {
   return results.some((r) => {
     const ev = r.evidence || "";
     const m = ev.match(RODOU);
-    if (m && Number.parseInt(m[1], 10) > 0) return true;
+    if (m) {
+      // protocolo de uma linha (`PASS x`/`FAIL x`) não tem contagem; o casamento
+      // já prova que rodou — espelho do .py, medido 02/12/2026.
+      if (/^\s*(PASS|FAIL)\s/.test(m[0])) return true;
+      if (Number.parseInt(m[1], 10) > 0) return true;
+    }
     for (const mm of ev.matchAll(RODOU_NODE)) {
       if (Number.parseInt(mm[1], 10) > 0) return true;
     }

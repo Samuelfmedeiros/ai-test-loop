@@ -109,9 +109,50 @@ Runs only the commands you put in the config, on your machine. No network calls 
 telemetry, no uploads; the security step greps the repo locally. It never deploys and never
 merges: delivery decisions stay with the human owner.
 
+
+## Automatic again — no config, and it says so when it can't (02/12/2026)
+
+The measured complaint: "stop making me configure". Three layers replace the
+hand-written `loop.json`:
+
+1. **Markers** — `package.json`, `pyproject.toml`, `go.mod`, `Cargo.toml`,
+   `Assets/`+`ProjectSettings`, `project.godot`, `*.uproject`, `*.sln`.
+2. **Content** — when the marker is missing, the CODE still names the stack
+   (`using UnityEngine;`, `MonoBehaviour`, `project.godot`, `def test_`,
+   `describe(`, `func Test`). A half-versioned Unity project is still Unity.
+3. **A command that actually works** — a candidate check only enters when the
+   tool exists on the machine AND the project has the file. Missing tool is
+   "could not check", never FAIL.
+
+Future stacks enter as a FILE in `probes/`, not as an edit to the runner:
+
+```
+probes/
+  jogo.py / jogo.js        Unity/Godot/Unreal, mirrored in Node
+  hygiene.py / hygiene.js  the honest floor for ANY stack
+```
+
+`hygiene` is the one that runs everywhere: a repo of an unknown engine used to
+get "no automatic test found" + exit 2. It now gets six real checks (README,
+license, no committed secret, no `.env`, no personal path, `.gitignore`) and a
+partial score with the reason — never a fake green, never "nothing ran".
+
+When configuration really IS needed, Roger never blocks waiting for it: it runs
+with what it has, reports partial, and tells you the exact command — on the
+vistoria card, as a ready template in `~/.cache/ai-test-loop/<projeto>/loop.json`
+(never inside your repo), and as a ledger entry the autonomous engine picks up.
+The one exception is the RULER (`threshold`, `blocking_gaps`, `strict_tests`,
+weights): lowering it silently would be the fake green this tool exists to hunt,
+so it proposes with `--approve` and states the measured reason.
+
+Acceptance proof of this section: `python3 tests/test_probes.py` — a new probe
+file appears in the scan by itself, a web project gets no game guard, and the
+Node mirror returns the same check list as the Python one.
+
 ## Files
 
 - `scripts/loop_runner.py` — the critic: runs weighed checks, scores 0-100, prints gaps, keeps state.
+- `probes/` — stack registry (`jogo`, `hygiene`), mirrored in Node; a new stack is a new file.
 - `templates/loop.example.json` — a ready-to-edit config; copy it next to the project and adjust.
 - `references/scoring-rubric.md` — starting weights per artifact type.
 - `references/reviewer-prompt.md` — the strict-JSON reviewer prompt plus the anti-echo parser rules.

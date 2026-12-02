@@ -530,6 +530,26 @@ def build_config(root: str, alvo: str = "") -> tuple[dict, list[dict], dict]:
     achados = inspect(root)
     pname = _nome_projeto(root, alvo)
 
+    # Registro de probes (probes/): stack nova entra como arquivo. Roda DEPOIS
+    # dos checks nativos e NUNCA sobrescreve: o probe `hygiene` garante piso de
+    # nota para stack desconhecida, e o probe `jogo` cobre o que o core não via.
+    _probes_usados = []
+    try:
+        _raiz_repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        if _raiz_repo not in sys.path:
+            sys.path.insert(0, _raiz_repo)
+        from probes import rodar as _probes_rodar
+        _cons = _probes_rodar(root, {"langs": info.get("langs"), "achados": achados})
+        for _c in _cons["checks"]:
+            if not any(_c.get("name") == x["name"] for x in checks):
+                checks.append(_c)
+        for _f in _cons["faltando"]:
+            if not any(_f.get("nome") == x["nome"] for x in faltando):
+                faltando.append(_f)
+        _probes_usados = _cons["probes"]
+    except Exception as _exc:  # probe quebrado não derruba o modo rápido
+        sys.stderr.write(f"[aviso] probes indisponíveis: {type(_exc).__name__}: {_exc}\n")
+
     if not checks:
         # sem suíte de teste detectável o projeto não fica sem nota: as checagens
         # estruturais abaixo valem por si e apontam o que falta de verdade.
@@ -537,7 +557,8 @@ def build_config(root: str, alvo: str = "") -> tuple[dict, list[dict], dict]:
 
     cfg = {"name": pname, "threshold": 85, "max_rounds": 1, "checks": checks,
            "modo_rapido": True, "project_type": info.get("project_type", ""),
-           "engine": (info.get("game") or {}).get("engine", "")}
+           "engine": (info.get("game") or {}).get("engine", ""),
+           "probes": _probes_usados}
     return cfg, faltando, achados
 
 
@@ -706,7 +727,12 @@ def reclassify(results: list[dict]) -> tuple[list[dict], list[dict]]:
     return mantidos, faltando
 
 
-_RODOU = re.compile(r"\b(\d+)\s+passed\b|\b\d+\s+tests?\s+passed\b")
+# Evidência de que ALGO rodou: contagem de testes OU o protocolo de uma linha dos
+# guardas (`PASS <detalhe>` / `FAIL <detalhe>`). Sem a segunda forma, os guardas
+# (game_guard, hygiene_guard, action_guard) rodavam, reprovavam, e o runner dizia
+# "inconclusive" — medido 02/12/2026 com o pacote honesto: 4 checks executados,
+# 4 verditos reais, gate acusando ambiente.
+_RODOU = re.compile(r"\b(\d+)\s+passed\b|\b\d+\s+tests?\s+passed\b|^(?:PASS|FAIL)\s", re.MULTILINE)
 # `node --test` imprime `ℹ pass 3` / `ℹ fail 1` (spec) ou `# pass 3` (TAP), nunca
 # "N passed". Sem esta forma, projeto com node:test rodava e o relatório dizia
 # "nada chegou a rodar". `fail > 0` também prova que rodou — ler só `pass`
@@ -724,8 +750,14 @@ def _rodou_de_verdade(results: list[dict]) -> bool:
     for r in results:
         ev = r.get("evidence") or ""
         m = _RODOU.search(ev)
-        if m and int(m.group(1) or 0) > 0:
-            return True
+        if m:
+            # Protocolo de uma linha (`PASS x` / `FAIL x`) não tem contagem: o
+            # casamento já é a prova de que rodou. Medido 02/12/2026: 4 guardas
+            # executaram, 4 verditos reais, e o gate dizia "inconclusive".
+            if m.group(0).lstrip().startswith(("PASS", "FAIL")):
+                return True
+            if int(m.group(1) or 0) > 0:
+                return True
         for mm in _RODOU_NODE.finditer(ev):
             if int(mm.group(1) or 0) > 0:
                 return True

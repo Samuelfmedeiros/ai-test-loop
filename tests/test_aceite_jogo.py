@@ -139,6 +139,12 @@ class TestAceite(unittest.TestCase):
             }
         """)
         _escrever(raiz, "Logs/Editor.log", "Loaded scene 'Menu'\n")
+        # pacote honesto também conta: README, licença e .gitignore completo
+        _escrever(raiz, "README.md", "# Jogo\n")
+        _escrever(raiz, "LICENSE", "MIT\n")
+        _escrever(raiz, ".gitignore",
+                  "/Library/\n/Temp/\n/Logs/\n/obj/\n.vs/\n.env\n__pycache__/\n"
+                  "node_modules/\ndist/\nbuild/\n.venv/\n")
         subprocess.run(["git", "-C", raiz, "rm", "-rq", "--cached", "Library", "Logs"],
                        capture_output=True, timeout=60)
         subprocess.run(["git", "-C", raiz, "add", "-A"], capture_output=True, timeout=60)

@@ -45,6 +45,15 @@ def normaliza(texto: str) -> str:
     t = unicodedata.normalize("NFKD", texto)
     t = "".join(c for c in t if not unicodedata.combining(c))
     t = t.lower()
+    # timestamp e hora mudam entre duas ocorrências do MESMO bug (medido 02/12/2026
+    # no memorial de crons: "[2026-12-02T03:14:22]" vs texto limpo virava bug novo)
+    t = re.sub(r"\d{4}-\d{2}-\d{2}[t ]\d{2}:\d{2}:\d{2}", "<ts>", t)
+    t = re.sub(r"\b\d{2}:\d{2}:\d{2}\b", "<hora>", t)
+    # prefixo de log ("[2026-12-02T03:14:22]" / "[03:14:22]") não identifica o
+    # defeito: some com os colchetes, senão a linha com timestamp e a sem viram
+    # dois bugs. Medido 02/12/2026 no memorial de crons.
+    t = re.sub(r"\[\s*<ts>\s*\]|\[\s*<hora>\s*\]", "", t)
+    t = t.strip(" []")
     t = re.sub(r"\b\d+(?:[.,]\d+)?\s*(?:ms|s|segundos?)\b", "<tempo>", t)
     t = re.sub(r"\b\d+\s*(?:passed|failed|error|errors)\b", "<contagem>", t)
     t = re.sub(r"line\s+\d+", "line <n>", t)

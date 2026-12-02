@@ -34,6 +34,8 @@ ALVOS = [
 ARQUIVOS = ["loop_runner.py", "loop_runner.js", "gate_core.py", "repo_probe.py", "repo_probe.js",
             "game_guard.py", "game_guard.js", "regression_ledger.py", "regression_ledger.js",
             "action_guard.py", "action_guard.js", "vistoria.py", "vistoria.js", "bakeoff.py"]
+# probes/: registro de stacks. Copia a pasta inteira para as duas arvores.
+PASTAS = ["probes"]
 
 
 def _sha(p: pathlib.Path) -> str:
@@ -69,6 +71,22 @@ def main() -> int:
             return 1
         print("\ntodas as copias identicas a canonica.")
         return 0
+
+    # probes/: pasta inteira (registro de stacks)
+    for pasta in PASTAS:
+        fonte_dir = CANONICO.parent / pasta
+        if not fonte_dir.is_dir():
+            continue
+        for alvo_dir in ALVOS:
+            destino = alvo_dir.parent / pasta if alvo_dir.name == "scripts" else alvo_dir / pasta
+            destino.mkdir(parents=True, exist_ok=True)
+            for arq in sorted(fonte_dir.iterdir()):
+                if not arq.is_file() or arq.name.startswith("_") or arq.name.endswith(".bak-"):
+                    continue
+                alvo_arq = destino / arq.name
+                if not alvo_arq.exists() or _sha(alvo_arq) != _sha(arq):
+                    shutil.copy2(arq, alvo_arq)
+                    print(f"[escrito] {alvo_arq.relative_to(RAIZ)} = {_sha(arq)}")
 
     for _nome, alvo, _h_alvo, _h_fonte in divergencias:
         alvo.parent.mkdir(parents=True, exist_ok=True)

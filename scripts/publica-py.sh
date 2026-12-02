@@ -107,11 +107,37 @@ grep -E '^(name|version) = ' "$WORK/pyproject.toml"
 grep -m1 '__version__' "$WORK/ai_test_loop/__init__.py"
 
 # 4. Build num venv efemero (a maquina nao tem build/twine instalados)
+# Medido 02/12/2026: este bloco usava `uv` sem verificar. Host sem uv entrava no
+# `&&` encadeado, o subshell falhava CALADO (`>/dev/null 2>&1` em cada elo) e o
+# script seguia para o `ls` de artefatos — que também falhava, mas o `exit 1`
+# ficava escondido no pipe. Resultado: publicacao que "passou" sem buildar nada.
+# Agora: uv quando existe, `python -m venv` como fallback, e FALHA ALTA se nenhum.
 mkdir -p "$OUT"
 rm -f "$OUT"/ai_test_loop-*.whl "$OUT"/ai_test_loop-*.tar.gz
-(cd "$WORK" && uv venv --quiet .venv >/dev/null 2>&1 && \
-  uv pip install --quiet --python .venv/bin/python build twine >/dev/null 2>&1 && \
-  .venv/bin/python -m build --sdist --wheel --outdir "$OUT" 2>&1 | tail -4)
+
+build_pacote() {
+  if command -v uv >/dev/null 2>&1; then
+    (cd "$WORK" && uv venv --quiet .venv && \
+      uv pip install --quiet --python .venv/bin/python build twine && \
+      .venv/bin/python -m build --sdist --wheel --outdir "$OUT") && return 0
+  fi
+  local pypy
+  pypy="$(command -v python3 || command -v python)"
+  if [ -z "$pypy" ]; then
+    echo "[publica-py] FALHA: nem python3 nem python no PATH" >&2
+    return 1
+  fi
+  (cd "$WORK" && "$pypy" -m venv .venv && \
+    .venv/bin/pip install --quiet build twine && \
+    .venv/bin/python -m build --sdist --wheel --outdir "$OUT") && return 0
+  echo "[publica-py] FALHA: nao consegui montar o venv de build" >&2
+  return 1
+}
+
+if ! build_pacote; then
+  echo "[publica-py] FALHA: build nao produziu artefato — nao vou publicar" >&2
+  exit 1
+fi
 
 echo "[publica-py] artefatos:"
 ls -l "$OUT"/ai_test_loop-"$VERSAO"* 2>/dev/null || { echo "FALHA: nada buildado"; exit 1; }
