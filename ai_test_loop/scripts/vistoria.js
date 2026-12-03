@@ -83,11 +83,11 @@ function cartaoDeResultados(cfg, results, score, gate, faltando, regressoes, orc
     itens, regressoes || 0, nao, orcNaoRodados || 0);
 }
 
-module.exports = { render, cartaoDeResultados, MAX_LINHAS, MAX_ITENS };
-
-if (require.main === module) {
-  // uso: node vistoria.js --demo  (cartão de exemplo, para conferir o formato)
-  if (process.argv.includes('--demo')) {
+// uso: node vistoria.js --demo  (cartão de exemplo, para conferir o formato)
+// Corpo extraido do bloco require.main para funcao exportada: o vitest
+// exercita o CLI por require (cobertura), nao so por subprocesso.
+function cliDemo(argv) {
+  if (argv.includes('--demo')) {
     console.log(render('Super Hero Royale', 62, 85, 'failed', [
       'caches fora do git — .gitignore não ignora: Library, Logs',
       'nenhum laço sem freio — Print.cs:4 captura em Update',
@@ -95,3 +95,7 @@ if (require.main === module) {
     ], 1, ['compilação do jogo'], 0));
   }
 }
+
+module.exports = { render, cartaoDeResultados, MAX_LINHAS, MAX_ITENS, cliDemo };
+
+if (require.main === module) cliDemo(process.argv);

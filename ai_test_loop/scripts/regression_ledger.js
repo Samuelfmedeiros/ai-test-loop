@@ -102,15 +102,19 @@ function gapsDeRegressao(resumo) {
   return (resumo.recorrentes || []).map((lab) => `regressão: ${lab}`);
 }
 
-module.exports = { normaliza, assinatura, rotulo, carrega, aplica, gapsDeRegressao };
-
-if (require.main === module) {
-  // CLI de manutenção: `node regression_ledger.js --show <arquivo>`
-  const idx = process.argv.indexOf('--show');
+// CLI de manutenção: `node regression_ledger.js --show <arquivo>`
+// Corpo extraido do bloco require.main para funcao exportada: o vitest
+// exercita o CLI por require (cobertura), nao so por subprocesso.
+function cliShow(argv) {
+  const idx = argv.indexOf('--show');
   if (idx >= 0) {
-    const m = carrega(process.argv[idx + 1]);
+    const m = carrega(argv[idx + 1]);
     for (const [sig, b] of Object.entries(m.bugs)) {
       console.log(`${sig} ${b.status} hits=${b.hits} ${b.label}`);
     }
   }
 }
+
+module.exports = { normaliza, assinatura, rotulo, carrega, aplica, gapsDeRegressao, cliShow };
+
+if (require.main === module) cliShow(process.argv);
