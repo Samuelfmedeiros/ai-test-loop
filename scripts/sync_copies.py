@@ -81,7 +81,15 @@ def main() -> int:
             destino = alvo_dir.parent / pasta if alvo_dir.name == "scripts" else alvo_dir / pasta
             destino.mkdir(parents=True, exist_ok=True)
             for arq in sorted(fonte_dir.iterdir()):
-                if not arq.is_file() or arq.name.startswith("_") or arq.name.endswith(".bak-"):
+                # 03/12/2026 — MEDIDO: o filtro `startswith("_")` pulava
+                # `__init__.py`. As duas arvores distribuidas (wheel e skill)
+                # ficavam com probes/ sem __init__.py = namespace package, e
+                # `from probes import rodar` estourava com "cannot import name
+                # 'rodar' from 'probes' (unknown location)". Os probes de
+                # higiene (README, .gitignore) silenciosamente nao rodavam em
+                # quem instalou o pacote. `__pycache__` nao e arquivo — o
+                # `is_file()` ja cobre; `.bak-*` continua fora de proposito.
+                if not arq.is_file() or arq.name.endswith(".bak-"):
                     continue
                 alvo_arq = destino / arq.name
                 if not alvo_arq.exists() or _sha(alvo_arq) != _sha(arq):

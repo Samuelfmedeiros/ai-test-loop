@@ -16,7 +16,6 @@ import json
 import os
 import subprocess
 import sys
-import tempfile
 import unittest
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -88,7 +87,8 @@ class TestCartao(unittest.TestCase):
         cartao = vistoria.cartao_de_resultados(
             {"name": "jogo", "threshold": 85}, muitos, 0.0, "failed",
             [{"nome": f"falta {i}"} for i in range(10)], 3, 3)
-        conteudo = [l for l in cartao.splitlines() if l.strip() and not l.startswith(("┌", "└"))]
+        conteudo = [linha for linha in cartao.splitlines()
+                    if linha.strip() and not linha.startswith(("┌", "└"))]
         self.assertLessEqual(len(conteudo), vistoria.MAX_LINHAS, cartao)
 
 

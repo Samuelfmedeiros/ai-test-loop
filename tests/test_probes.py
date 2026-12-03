@@ -88,8 +88,14 @@ class TestPisoHonesto(unittest.TestCase):
 class TestProbeNovoEntraSozinho(unittest.TestCase):
     def test_arquivo_novo_em_probes_e_descoberto(self):
         """A prova de "stack futura não vira release": um arquivo aparece na lista."""
-        # sem underscore na frente: `_` é privado de propósito no registro
-        novo = os.path.join(RAIZ, "probes", "probe_teste_tmp.py")
+        # sem underscore na frente: `_` é privado de propósito no registro.
+        # 03/12/2026 — MEDIDO: o teste escrevia em `RAIZ/probes`, mas quem roda
+        # a suíte tanto importa `probes` da raiz quanto de `ai_test_loop/probes`
+        # (cópia distribuída). Escrever na raiz e importar a cópia fazia o
+        # "probe novo" nunca aparecer. Escreve na pasta do pacote IMPORTADO.
+        import probes as _pkg_probes
+        pasta_probes = os.path.dirname(os.path.abspath(_pkg_probes.__file__))
+        novo = os.path.join(pasta_probes, "probe_teste_tmp.py")
         with open(novo, "w", encoding="utf-8") as fh:
             fh.write(textwrap.dedent('''
                 NOME = "stack-futura"

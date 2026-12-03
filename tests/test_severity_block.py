@@ -60,7 +60,9 @@ def test_sem_severity_preserva_comportamento_anterior(tmp_path):
 
 
 def test_relatorio_registra_os_blockers(tmp_path):
-    r = _rodar([sys.executable, str(PY_RUNNER)], CHECKS_FAIL_BLOCK, tmp_path, "rep")
+    # 03/12/2026: `r` era atribuido e nunca lido (F841); a assercao usa o
+    # RELATORIO gerado pela rodada. A chamada precisa acontecer de todo jeito.
+    _rodar([sys.executable, str(PY_RUNNER)], CHECKS_FAIL_BLOCK, tmp_path, "rep")
     # O nome do relatorio deriva do nome do CONFIG (rep.json -> rep-report-r1.json),
     # nao do campo "project". Medido 12/11/2026.
     rep = json.loads((tmp_path / "rep-report-r1.json").read_text(encoding="utf-8"))

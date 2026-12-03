@@ -11,7 +11,6 @@ Rodar: python3 -m pytest tests/test_fingerprint_schema.py -q
 import importlib.util
 import json
 import re
-import subprocess
 import sys
 from pathlib import Path
 

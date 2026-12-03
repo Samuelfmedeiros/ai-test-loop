@@ -27,7 +27,6 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import shutil
 import subprocess
 import sys
 import time
@@ -40,7 +39,7 @@ for _p in (_AQUI, os.path.join(_AQUI, "..", "ai_test_loop", "scripts")):
 from repo_probe import build_config, reclassify  # noqa: E402
 from gate_core import score as score_checks  # noqa: E402
 from loop_runner import run_check  # noqa: E402
-from regression_ledger import aplica as ledger_aplica, assinatura  # noqa: E402
+from regression_ledger import aplica as ledger_aplica  # noqa: E402
 
 
 def _git(raiz: str, *args: str) -> tuple[int, str]:
@@ -121,7 +120,12 @@ def _roda_checks(raiz: str, cfg: dict, budget_s: float) -> dict:
             continue
         results.append(run_check(chk))
     results, faltando = reclassify(results)
-    faltando = [{"nome": n, "motivo": "orçamento da rodada esgotado"} for n in nao_rodados]
+    # 03/12/2026: a linha abaixo SOBRESCREVIA `faltando` com a lista do
+    # orçamento — o motivo real de ambiente (módulo ausente, comando não
+    # instalado) desaparecia e o placar não dizia por que uma checagem não
+    # rodou. Concatena: orçamento esgotado é um motivo a mais, não o único.
+    faltando = faltando + [{"nome": n, "motivo": "orçamento da rodada esgotado"}
+                           for n in nao_rodados]
     gasto = time.monotonic() - inicio
     return {"results": results, "faltando": faltando,
             "score": score_checks(results), "gasto_s": gasto,
@@ -172,18 +176,18 @@ def placar(raiz: str, builders: list[str], builder_timeout_s: float = 300.0,
 
     if _e_git(raiz):
         _restaura(raiz)
-    linhas.sort(key=lambda l: (-l["score"], l["gaps"], l["builder_s"]))
+    linhas.sort(key=lambda linha: (-linha["score"], linha["gaps"], linha["builder_s"]))
     return linhas
 
 
 def imprime(linhas: list[dict]) -> None:
     print("BAKEOFF — placar (mesma régua, construtores diferentes)")
     print("  " + "-" * 66)
-    for i, l in enumerate(linhas, 1):
-        status = "ok" if l["ok"] else "construtor falhou"
-        print(f"  {i}. {l['builder'][:38]:<38} nota={l['score']:>5.1f} "
-              f"gaps={l['gaps']} tempo={l['builder_s']:>6.1f}s [{status}]")
-        for g in l["gap_labels"][:3]:
+    for i, linha in enumerate(linhas, 1):
+        status = "ok" if linha["ok"] else "construtor falhou"
+        print(f"  {i}. {linha['builder'][:38]:<38} nota={linha['score']:>5.1f} "
+              f"gaps={linha['gaps']} tempo={linha['builder_s']:>6.1f}s [{status}]")
+        for g in linha["gap_labels"][:3]:
             print(f"       - {g[:90]}")
     if linhas:
         melhor = linhas[0]

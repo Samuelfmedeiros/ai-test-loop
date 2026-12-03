@@ -14,7 +14,6 @@ Roda com `python3 tests/test_aceite_jogo.py`. Demora ~10s (sobe processo).
 import json
 import os
 import re
-import shutil
 import subprocess
 import sys
 import tempfile

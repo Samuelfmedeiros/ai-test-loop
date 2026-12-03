@@ -15,12 +15,10 @@ ser rolado para os 14 grupos.
 Rodar: python3 -m pytest tests/test_meta_gate_seeded_defect.py -q
 """
 import json
-import shutil
 import subprocess
 import sys
 from pathlib import Path
 
-import pytest
 
 # O runner vive no proprio repositorio (nao em ~/.hermes/scripts).
 RUNNER = Path(__file__).resolve().parent.parent / "scripts" / "loop_runner.py"
@@ -51,7 +49,9 @@ CONFIG = {
     "threshold": 50,
     "max_rounds": 2,
     "strict_tests": True,
-    "blocking_gaps": ["skip", "sem testes novos"],
+    # 03/12/2026: havia DUAS chaves "blocking_gaps" (F601) — a segunda vencia
+    # em silencio e a primeira so existia como armadilha de leitura. Fica a
+    # que o teste realmente exercita.
     "blocking_gaps": ["sem testes novos", "skip", "zero testes"],
     "checks": [
         {"name": "suite", "cmd": "pytest -q", "weight": 100,

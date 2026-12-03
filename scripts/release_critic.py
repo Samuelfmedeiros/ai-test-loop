@@ -151,7 +151,8 @@ def check_npm_sem_python(repo: str) -> tuple[bool, str, list[str]]:
     cfg = os.path.join(repo, "templates", "loop.example.json")
     if not os.path.exists(cfg):
         cfg = None
-    cmd = ("npx --yes --quiet " if False else "true")
+    # 03/12/2026: a linha `cmd = (... if False else "true")` era codigo morto
+    # (F841) — o teste real e o `mini` abaixo. Removida.
     # o teste que importa é este: o runner Node roda um config real sem python
     mini = os.path.join(repo, "templates", "loop.example.json")
     if mini:

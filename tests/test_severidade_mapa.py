@@ -14,7 +14,6 @@ orquestrador durante a varredura de uma maquina especifica.
 import json
 import os
 import re
-import sys
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # Fallback em cadeia: o mapa VERSIONADO no repo (portavel, roda no CI) primeiro;

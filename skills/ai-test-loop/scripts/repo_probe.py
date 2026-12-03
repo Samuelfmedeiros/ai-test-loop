@@ -27,6 +27,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+import tempfile
 
 # Arquivos que, se existirem versionados, são vazamento de senha/segredo
 SENSITIVE = (".env", ".env.local", ".env.production", "id_rsa", "credentials.json",
@@ -152,10 +153,19 @@ def guard_path() -> str:
 
 
 def _modulo_py(nome: str) -> bool:
-    """True só se o módulo importa neste interpretador — não adivinha por 'which'."""
+    """True só se o módulo importa neste interpretador — não adivinha por 'which'.
+
+    03/12/2026 — MEDIDO: o probe herdava o cwd de quem chama.Uma pasta
+    `build/` (ou `build.py`) solta no diretório de trabalho fazia `import build`
+    succeed por acaso, a checagem "o pacote se monta" entrava na config, e o
+    runner — que roda com `cwd` do projeto — tomava ModuleNotFoundError. O
+    sintoma era um "não deu para verificar" misterioso em vez do recado claro
+    "pacote 'build' não instalado". Probe roda de um diretorio neutro.
+    """
     try:
-        out = subprocess.run([sys.executable, "-c", f"import {nome}"],
-                             capture_output=True, timeout=20)
+        with tempfile.TemporaryDirectory(prefix="atl-probe-") as neutro:
+            out = subprocess.run([sys.executable, "-c", f"import {nome}"],
+                                 capture_output=True, timeout=20, cwd=neutro)
         return out.returncode == 0
     except (OSError, subprocess.SubprocessError):
         return False
@@ -576,7 +586,8 @@ def human_report(root: str, cfg: dict, faltando: list[dict], achados: dict,
     L.append(f"  Resultado de {nome}")
     L.append("  " + "-" * max(28, len(nome) + 14))
 
-    bons = [r for r in results if r["passed"]]
+    # `bons` nao existe desde 03/12/2026: era calculado e nunca usado (F841).
+    # O que o relatorio precisa e `substancial` — passou E vale nota cheia.
     ruins = [r for r in results if not r["passed"] and r.get("required", True)]
     macios = [r for r in results if not r["passed"] and not r.get("required", True)]
 
@@ -716,13 +727,24 @@ def reclassify(results: list[dict]) -> tuple[list[dict], list[dict]]:
                 continue
             m = _DEP_ERROR.search(r.get("evidence") or "")
             if m:
-                mod = m.group(1).split(".")[0]
-                faltando.append({
-                    "nome": r["name"],
-                    "motivo": f"o projeto precisa de '{mod}', que não está instalado "
-                              f"neste ambiente (pip install {mod})",
-                })
-                continue
+                # Medido 03/12/2026 no ai-test-loop: a suíte do projeto RODOU
+                # (232 passed, 4 failed) e a saída de um teste anticheat trazia
+                # a frase "No module named pytest" de propósito. A varredura
+                # pegava a frase no meio do log e apagava a checagem inteira
+                # como "falta de ambiente" — falha real do projeto virava
+                # "não deu para verificar". Regra: se algo rodou de fato
+                # (contagem de testes ou linha de guarda), a mensagem de
+                # módulo ausente dentro do log é do PROJETO, não da máquina.
+                evidencia = r.get("evidence") or ""
+                rodou = _RODOU.search(evidencia) or _RODOU_NODE.search(evidencia)
+                if not rodou:
+                    mod = m.group(1).split(".")[0]
+                    faltando.append({
+                        "nome": r["name"],
+                        "motivo": f"o projeto precisa de '{mod}', que não está instalado "
+                                  f"neste ambiente (pip install {mod})",
+                    })
+                    continue
         mantidos.append(r)
     return mantidos, faltando
 

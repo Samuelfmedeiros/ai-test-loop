@@ -63,7 +63,6 @@ import json
 import os
 import pathlib
 import re
-import shlex
 import signal
 import subprocess
 import sys
@@ -81,38 +80,32 @@ from datetime import datetime, timezone
 # onde sys.path[0] e' o proprio scripts/.
 try:
     from scripts.gate_core import (  # noqa: E402
-    CHECK_KEYS,
-    FINGERPRINT_EXCLUDE,
-    RUNNER_VERSION,
-    TOP_LEVEL_KEYS,
-    ConfigInvalida,
-    _sha256_file,
-    config_fingerprint,
-    drift_approval_id,
-    migrate_config,
-    parse_junit_xml,
-    parse_test_counts,
-    runner_fingerprint,
-    score,
-    validate_config,
+    CHECK_KEYS,  # noqa: F401 — re-export de API (docstring do modulo)
+    FINGERPRINT_EXCLUDE,  # noqa: F401 — re-export de API (docstring do modulo)
+    RUNNER_VERSION,  # noqa: F401 — re-export de API (docstring do modulo)
+    TOP_LEVEL_KEYS,  # noqa: F401 — re-export de API (docstring do modulo)
+    ConfigInvalida,  # noqa: F401 — re-export de API (docstring do modulo)
+    _sha256_file,  # noqa: F401 — re-export de API (docstring do modulo)
+    config_fingerprint,  # noqa: F401 — re-export de API (docstring do modulo)
+    drift_approval_id,  # noqa: F401 — re-export de API (docstring do modulo)
+    migrate_config,  # noqa: F401 — re-export de API (docstring do modulo)
+    parse_junit_xml,  # noqa: F401 — re-export de API (docstring do modulo)
+    parse_test_counts,  # noqa: F401 — re-export de API (docstring do modulo)
+    runner_fingerprint,  # noqa: F401 — re-export de API (docstring do modulo)
+    score,  # noqa: F401 — re-export de API (docstring do modulo)
+    validate_config,  # noqa: F401 — re-export de API (docstring do modulo)
     )
 except ImportError:  # execucao direta: python scripts/loop_runner.py
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from gate_core import (  # noqa: E402
-        CHECK_KEYS,
-        FINGERPRINT_EXCLUDE,
-        RUNNER_VERSION,
-        TOP_LEVEL_KEYS,
-        ConfigInvalida,
-        _sha256_file,
-        config_fingerprint,
-        drift_approval_id,
-        migrate_config,
-        parse_junit_xml,
-        parse_test_counts,
-        runner_fingerprint,
-        score,
-        validate_config,
+        ConfigInvalida,  # noqa: F401 — re-export de API (docstring do modulo)
+        config_fingerprint,  # noqa: F401 — re-export de API (docstring do modulo)
+        drift_approval_id,  # noqa: F401 — re-export de API (docstring do modulo)
+        migrate_config,  # noqa: F401 — re-export de API (docstring do modulo)
+        parse_test_counts,  # noqa: F401 — re-export de API (docstring do modulo)
+        runner_fingerprint,  # noqa: F401 — re-export de API (docstring do modulo)
+        score,  # noqa: F401 — re-export de API (docstring do modulo)
+        validate_config,  # noqa: F401 — re-export de API (docstring do modulo)
     )
 
 DEFAULT_TIMEOUT = 900
@@ -202,7 +195,7 @@ def tree_binding(path: str) -> dict:
         info["diff_sha256"] = hashlib.sha256(out.encode("utf-8", "replace")).hexdigest()
         info["diff_lines"] = len(out.splitlines())
         rc_u, untracked = _git("ls-files", "--others", "--exclude-standard")
-        files = [l for l in out.splitlines() if l.startswith("diff --git")]
+        files = [linha for linha in out.splitlines() if linha.startswith("diff --git")]
         if rc_u == 0:
             # Os artefatos do PROPRIO gate (loop.json, *-report-rN.json,
             # .*-state.json) nascem untracked e fariam toda arvore parecer suja
@@ -210,8 +203,8 @@ def tree_binding(path: str) -> dict:
             # nenhuma alteracao real. Sujeira tem que significar codigo mudado.
             _ruido = re.compile(r"(^|/)(\.?[^/]*-state\.json|[^/]*-report-r\d+\.json|"
                                 r"loop\.json|\.roger-evidence/)")
-            files += [f"untracked: {l}" for l in untracked.splitlines()
-                      if l.strip() and not _ruido.match(l)]
+            files += [f"untracked: {linha}" for linha in untracked.splitlines()
+                      if linha.strip() and not _ruido.match(linha)]
         info["dirty_files"] = len(files)
         info["dirty"] = bool(files)
     return info
@@ -449,7 +442,7 @@ def run_check(chk: dict) -> dict:
             + f"\n...[truncated: {len(_linhas)} linhas no total, "
               f"janela em volta da 1a falha (linha {_alvo + 1}) abaixo]...\n"
             + _janela
-            + f"\n...[truncated]...\n"
+            + "\n...[truncated]...\n"
             + evidence[-half:]
         )
     return {
@@ -564,7 +557,7 @@ def main() -> int:
             stem_cfg = "loop"
         _ledger_dir = pathlib.Path(args.config).parent if args.config else None
         if _ledger_dir is None and args.repo:
-            from repo_probe import cache_dir
+            from repo_probe import cache_dir, prepare_repo
             _ledger_dir = pathlib.Path(cache_dir(os.path.abspath(prepare_repo(args.repo))))
         if _ledger_dir is not None:
             _ledger_path = _ledger_dir / f".{stem_cfg}-known-bugs.json"

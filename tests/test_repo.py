@@ -10,7 +10,6 @@ reprovar o projeto por falta de ferramenta na máquina).
 Roda com `python3 tests/test_repo.py`, sem pytest: o pacote é stdlib-only por design.
 """
 import os
-import subprocess
 import sys
 import tempfile
 import textwrap
@@ -124,6 +123,20 @@ class TestHonestidade(unittest.TestCase):
         # rodou e reprovou: isto É veredito sobre o projeto, não sobre a máquina
         r = {"name": "testes", "passed": False, "exit_code": 1,
              "evidence": "7 failed, 407 passed, 15 skipped"}
+        mantidos, falt = repo_probe.reclassify([r])
+        self.assertEqual(len(mantidos), 1)
+        self.assertEqual(falt, [])
+
+    def test_modulo_ausente_dentro_do_log_nao_apaga_falha_real(self):
+        """Medido 03/12/2026 no ai-test-loop: a suíte rodou (232 passed,
+        4 failed) e UM dos testes que falhou imprime, de propósito, a frase
+        "No module named pytest". A varredura achava a frase no meio do log e
+        marcava a checagem inteira como falta de ambiente — a falha real do
+        projeto virava "não deu para verificar". Se algo rodou, a frase é do
+        projeto; ambiente só quando NADA rodou."""
+        r = {"name": "testes", "passed": False, "exit_code": 1,
+             "evidence": "4 failed, 232 passed\n"
+                         "FAILED tests/test_x.py::test_y - python3: No module named pytest\n"}
         mantidos, falt = repo_probe.reclassify([r])
         self.assertEqual(len(mantidos), 1)
         self.assertEqual(falt, [])

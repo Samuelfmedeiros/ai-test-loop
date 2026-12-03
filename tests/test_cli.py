@@ -11,7 +11,6 @@ Nao usa pytest: o pacote e stdlib-only por design, e estes testes rodam com
 import json
 import os
 import subprocess
-import sys
 import tempfile
 import unittest
 

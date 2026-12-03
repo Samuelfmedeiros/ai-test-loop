@@ -72,7 +72,7 @@ def test_required_sem_severity_e_config_invalida(runner, tmp_path):
 def test_skip_derruba_com_strict_tests(runner, tmp_path):
     _com_skip(tmp_path)
     cfg = {"name": "T", "threshold": 50, "max_rounds": 3, "strict_tests": True,
-           "checks": [{"name": "suite", "cmd": "cd t && python3 -m pytest -q",
+           "checks": [{"name": "suite", "cmd": f"cd t && {sys.executable} -m pytest -q",
                        "weight": 100}]}
     r = _run(runner, tmp_path, cfg)
     saida = r.stdout + r.stderr
@@ -86,7 +86,7 @@ def test_sem_strict_nao_muda_comportamento_antigo(runner, tmp_path):
     """Compatibilidade: config que ja rodava com skip legitimo continua passando."""
     _com_skip(tmp_path)
     cfg = {"name": "T", "threshold": 50, "max_rounds": 3,
-           "checks": [{"name": "suite", "cmd": "cd t && python3 -m pytest -q",
+           "checks": [{"name": "suite", "cmd": f"cd t && {sys.executable} -m pytest -q",
                        "weight": 100}]}
     r = _run(runner, tmp_path, cfg)
     assert "GATE=passed" in r.stdout, r.stdout + r.stderr

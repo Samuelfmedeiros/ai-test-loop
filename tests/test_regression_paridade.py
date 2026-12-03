@@ -117,7 +117,9 @@ class TestParidadeRegressao(unittest.TestCase):
         # evidência com linha e tempo que mudariam entre runners
         casos = [_res("caches fora do git", "line 12\n.gitignore não ignora: Library, Logs"),
                  _res("nenhum laço sem freio", "FAIL laço sem freio: Assets/Print.cs:4 (captura de tela)")]
-        res_py = ledger.aplica(arq, casos)
+        # 03/12/2026: `res_py` era atribuido e nunca lido (F841). A primeira
+        # chamada precisa existir (grava o estado), mas o retorno nao interessa.
+        ledger.aplica(arq, casos)
         res_py2 = ledger.aplica(arq, casos)
 
         js = os.path.join(SCRIPTS, "regression_ledger.js")

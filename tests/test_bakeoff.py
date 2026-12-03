@@ -13,6 +13,7 @@ Roda com `python3 tests/test_bakeoff.py`, sem pytest.
 """
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -79,11 +80,16 @@ class TestBakeoff(unittest.TestCase):
         saida = proc.stdout
         self.assertIn("BAKEOFF", saida)
         self.assertIn("Vencedor", saida)
-        idx_a = saida.find("true")
-        idx_b = saida.find("sed -i")
-        self.assertGreater(idx_a, 0)
-        # vencedor (nota maior) vem antes no placar
-        self.assertLess(saida.find("nota=100.0"), saida.find("nota=  0.0"))
+        self.assertGreater(saida.find("true"), 0)
+        # vencedor (nota maior) vem antes no placar.
+        # Medido 03/12/2026: a asserção anterior comparava posições de
+        # "nota=100.0" / "nota=  0.0" — duas strings de FORMATAÇÃO. A largura
+        # do campo mudou (`{:>5.1f}`) e o teste passou a reprovar por
+        # alinhamento, não por placar errado. Extrai os valores e compara.
+        notas = [float(n) for n in re.findall(r"nota=\s*([0-9.]+)", saida)]
+        self.assertGreaterEqual(len(notas), 2, saida)
+        self.assertGreater(notas[0], notas[1],
+                           f"vencedor tem que ter nota maior que o outro: {notas}")
 
     @unittest.skipIf(not TEM_GIT, "git ausente")
     def test_construtor_que_falha_fica_marcado(self):

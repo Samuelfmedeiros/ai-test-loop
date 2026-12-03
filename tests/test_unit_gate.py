@@ -10,7 +10,6 @@ Só teste que importa a função mata mutante de verdade. Aqui ficam os casos da
 funções que decidem o gate: score, config_fingerprint, drift_approval_id,
 migrate_config, validate_config, parse_junit_xml, parse_test_counts.
 """
-import json
 import pathlib
 import re
 import sys
@@ -60,12 +59,12 @@ def test_fingerprint_muda_quando_severity_muda():
 
 
 def test_fingerprint_muda_quando_required_muda():
-    c1 = _cfg(); c2 = _cfg(); c2["checks"][0]["required"] = False
+    c1 = _cfg(); c2 = _cfg(); c2["checks"][0]["required"] = False  # noqa: E702 — one-liner de teste, ponto-e-virgula de proposito
     assert lr.config_fingerprint(c1) != lr.config_fingerprint(c2)
 
 
 def test_fingerprint_muda_com_max_rounds():
-    c1 = _cfg(); c2 = _cfg(); c2["max_rounds"] = 9
+    c1 = _cfg(); c2 = _cfg(); c2["max_rounds"] = 9  # noqa: E702 — one-liner de teste, ponto-e-virgula de proposito
     assert lr.config_fingerprint(c1) != lr.config_fingerprint(c2)
 
 
@@ -179,7 +178,7 @@ def test_junit_tem_precedencia_sobre_o_texto():
            "<testcase name=\"a\"/><testcase name=\"b\"><failure/></testcase>"
            "<testcase name=\"c\"><skipped/></testcase></testsuite>")
     with tempfile.NamedTemporaryFile("w", suffix=".xml", delete=False) as fh:
-        fh.write(xml); caminho = fh.name
+        fh.write(xml); caminho = fh.name  # noqa: E702 — write+caminho na mesma linha de teste
     try:
         r = lr.parse_test_counts("5 passed, 0 failed", junit_path=caminho)
         assert r["failed"] == 1, "JUnit tem de vencer o texto"
@@ -203,7 +202,7 @@ def test_junit_parseia_por_caso_e_nao_por_atributo():
            "<failure/></testcase><testcase name=\"c\"><skipped/></testcase>"
            "</testsuite>")
     with tempfile.NamedTemporaryFile("w", suffix=".xml", delete=False) as fh:
-        fh.write(xml); caminho = fh.name
+        fh.write(xml); caminho = fh.name  # noqa: E702 — write+caminho na mesma linha de teste
     try:
         d = lr.parse_junit_xml(caminho)
         assert d["passed"] == 1
@@ -217,7 +216,7 @@ def test_junit_invalido_devolve_dict_vazio():
     """{} = NOT VERIFIABLE (quem exige numero trata como ausencia, nao aprovacao)."""
     import tempfile
     with tempfile.NamedTemporaryFile("w", suffix=".xml", delete=False) as fh:
-        fh.write("<nao-e-xml"); caminho = fh.name
+        fh.write("<nao-e-xml"); caminho = fh.name  # noqa: E702 — write+caminho na mesma linha de teste
     try:
         assert lr.parse_junit_xml(caminho) == {}
     finally:
@@ -227,7 +226,7 @@ def test_junit_invalido_devolve_dict_vazio():
 def test_junit_sem_testcase_devolve_vazio():
     import tempfile
     with tempfile.NamedTemporaryFile("w", suffix=".xml", delete=False) as fh:
-        fh.write("<testsuite></testsuite>"); caminho = fh.name
+        fh.write("<testsuite></testsuite>"); caminho = fh.name  # noqa: E702 — write+caminho na mesma linha de teste
     try:
         assert lr.parse_junit_xml(caminho) == {}
     finally:
