@@ -29,5 +29,16 @@ export default defineConfig({
     include: ['scripts/*.js', 'bin/*.js'],
     reporter: ['text', 'json-summary'],
     reportsDirectory: './coverage',
+    // Trava de regressão (piso medido em 03/12/2026, rodada 2 do loop):
+    // COBERTURA caiu sem ninguém ver porque nada impedia — os módulos
+    // espelhados só eram exercitados por subprocesso, que não entra no
+    // mapa do v8. Piso com folga sobre o medido (97.25/84/96.77/99.35):
+    // statements 95, branches 80, functions 90, lines 95.
+    thresholds: {
+      statements: 95,
+      branches: 80,
+      functions: 90,
+      lines: 95,
+    },
   },
 });
