@@ -21,3 +21,8 @@ mutants/
 .mutmut-cache
 .cache/
 node_modules/
+
+# coverage nao versiona artefato, so a config que gera
+.coverage
+coverage/
+dist-py/
