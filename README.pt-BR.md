@@ -35,6 +35,16 @@ Hash divergente → `GATE=blocked`, exit 3, `motivo=runner_drift`. O caso legít
 exige `--approve-runner --approve-runner-reason "<por quê>"` — aceitar sem motivo
 não é aceitar.
 
+Toda mudança legítima no runner derruba o pin e pede um re-pin **com
+justificativa versionada**: hash novo, motivo, commit que o introduziu e a prova
+rodada antes. O registro fica em
+[`references/runner-pin-justificativas.md`](references/runner-pin-justificativas.md)
+— sem ele, o avaliador seguinte não distingue correção de adulteração. O
+contrato em si está travado dentro do repo por
+`tests/test_runner_pin_ledger.py` (os 3 exemplares do runner têm o mesmo hash,
+`runner_fingerprint()` mede os arquivos que o pin congela, pin divergente
+bloqueia, pin vazio não acusa drift).
+
 ### 2. O fingerprint deriva do schema
 
 Lista literal de campos atrasa o próximo adendo: `strict_tests`, `min_passed` e

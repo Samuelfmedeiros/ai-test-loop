@@ -182,6 +182,19 @@ Changing only `name` is not drift; the fingerprint covers `threshold`,
 `required`, `expect_exit`, `must_match`, `fail_if_output_matches`, `timeout_s`,
 `min_passed` and `allow_skipped`.
 
+Freezing the config is not enough when the graded agent also owns the code that
+reads it: `score()` rewritten to `return 100.0` passes any config hash. So the
+report publishes `runner: {version, py_sha256, js_sha256}` and the orchestrator
+— outside the repo — pins that hash and injects `ROGER_RUNNER_PY_SHA256`. A
+divergent hash means `GATE=blocked`, exit `3`, `motivo=runner_drift`; the
+legitimate case needs `--approve-runner --approve-runner-reason "<why>"`, because
+approving without a reason is not approving. Every legitimate change to the
+runner costs a re-pin, so the justification (new hash, reason, commit, proof) is
+versioned in
+[`references/runner-pin-justificativas.md`](references/runner-pin-justificativas.md),
+and the contract itself is locked inside the repo by
+`tests/test_runner_pin_ledger.py`.
+
 ## Config reference
 
 | Key | Meaning |
