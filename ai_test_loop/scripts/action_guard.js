@@ -75,4 +75,18 @@ function main() {
   return ok ? 0 : 1;
 }
 
-process.exit(main());
+// 03/12/2026 — MEDIDO: `process.exit(main())` solto no import matava o
+// processo de teste (vitest: "process.exit unexpectedly called with 1") e
+// tornava o módulo não-testável. O espelho pythoniano e o
+// regression_ledger.js já usavam a trava `require.main === module`; o
+// contrato CLI é o mesmo (exit com o rc de main quando executado direto).
+// 03/12/2026 — MEDIDO: action_guard.js nao exportava nada (unico espelho sem
+// module.exports, ao contrario de regression_ledger.js / vistoria.js /
+// repo_probe.js). Sem export o módulo nao e testavel: o teste unitario em
+// tests/js/action_guard.test.ts exigia as funcoes. Mesmo contrato do .py, que
+// os testes pythonos importam direto.
+module.exports = { gitMudados, norm, acoesDeclaradas, check, main };
+
+if (require.main === module) {
+  process.exit(main());
+}
