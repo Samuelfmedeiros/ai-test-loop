@@ -110,6 +110,22 @@ def test_runner_fingerprint_tem_hash_dos_dois_runners():
     assert fp["version"]
 
 
+def test_runner_fingerprint_mede_loop_runner_nao_gate_core():
+    """Contrato com o pin (roger-runner-pin.py, FORA do repo): o fingerprint do
+    critic TEM de medir loop_runner.py + loop_runner.js — os MESMOS arquivos que
+    o pin congela. Medir `__file__` (gate_core.py, onde a funcao vive) acusa
+    runner_drift FALSO: fingerprint py=801c5c2b [gate_core] != pin py=e81a9506
+    [loop_runner]. Gap medido 03/12/2026; este teste trava o contrato."""
+    import hashlib
+
+    def _sha(p):
+        return hashlib.sha256(p.read_bytes()).hexdigest()
+
+    fp = _carrega_runner().runner_fingerprint()
+    assert fp["py_sha256"] == _sha(RUNNER), "py_sha256 deve hashar loop_runner.py"
+    assert fp["js_sha256"] == _sha(RAIZ / "scripts" / "loop_runner.js")
+
+
 def test_drift_approval_id_e_derivado_e_estavel():
     mod = _carrega_runner()
     d = {"expected": "aaaa", "actual": "bbbb"}
