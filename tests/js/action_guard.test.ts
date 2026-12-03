@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 
 const require = createRequire(import.meta.url);
 // eslint-disable-next-line @typescript-eslint/no-var-requires
@@ -137,10 +137,11 @@ describe('CLI', () => {
     // Medido 03/12/2026: antes do module.exports + trava require.main, importar
     // o módulo já matava o processo. Aqui o CLI é exercitado de verdade, em
     // subprocesso, para provar que o contrato de rc não mudou.
-    const r = spawnSync('node', ['scripts/action_guard.js'], {
-      cwd: path.dirname(require.resolve('../../scripts/action_guard.js')),
-      encoding: 'utf8',
-    });
+    // Caminho ABSOLUTO do CLI: com path relativo + cwd do dir do modulo, o
+    // node nao achava o arquivo, saida vinha vazia e o teste passava por
+    // motivo errado (status 1 do ENOENT, nao do FAIL do guard).
+    const cli = require.resolve('../../scripts/action_guard.js');
+    const r = spawnSync('node', [cli], { encoding: 'utf8' });
     expect(r.status).toBe(1);
     expect(r.stdout).toContain('FAIL action_guard exige --root <repo> e --log <relato>');
   });
