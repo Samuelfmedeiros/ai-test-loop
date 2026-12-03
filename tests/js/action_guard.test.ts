@@ -23,6 +23,12 @@ const repoGit = () => {
   git(dir, ['init', '--quiet']);
   git(dir, ['config', 'user.email', 'teste@example.com']);
   git(dir, ['config', 'user.name', 'Teste']);
+  // Commit inicial: sem ele `git diff --name-only HEAD` berra no stderr
+  // ("revisão desconhecida") e o guard convive com o berro — o teste não
+  // precisa pagar esse barulho.
+  escreve(dir, '.gitkeep', '');
+  git(dir, ['add', '.gitkeep']);
+  git(dir, ['commit', '--quiet', '-m', 'base']);
   return dir;
 };
 

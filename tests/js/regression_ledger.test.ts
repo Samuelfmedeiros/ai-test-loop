@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -101,7 +101,15 @@ describe('rotulo', () => {
 });
 
 describe('aplica', () => {
-  const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'atl-ledger-'));
+  const tmp = () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atl-ledger-'));
+    criados.push(dir);
+    return dir;
+  };
+  const criados: string[] = [];
+  afterAll(() => {
+    for (const d of criados) fs.rmSync(d, { recursive: true, force: true });
+  });
 
   it('falha nova abre bug, repeticao conta recorrencia, passa marca corrigida', () => {
     const arq = path.join(tmp(), 'bugs.json');
