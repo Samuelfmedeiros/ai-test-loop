@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 
 const require = createRequire(import.meta.url);
 // eslint-disable-next-line @typescript-eslint/no-var-requires
@@ -129,5 +129,30 @@ describe('check', () => {
     // b.test.ts não foi citado — o guard cobra arquivo por arquivo
     expect(ok).toBe(false);
     expect(msg).toContain('tests/js/b.test.ts');
+  });
+});
+
+describe('CLI', () => {
+  it('sem --root/--log sai 1 com FAIL, sem estourar stack', () => {
+    // Medido 03/12/2026: antes do module.exports + trava require.main, importar
+    // o módulo já matava o processo. Aqui o CLI é exercitado de verdade, em
+    // subprocesso, para provar que o contrato de rc não mudou.
+    const r = spawnSync('node', ['scripts/action_guard.js'], {
+      cwd: path.dirname(require.resolve('../../scripts/action_guard.js')),
+      encoding: 'utf8',
+    });
+    expect(r.status).toBe(1);
+    expect(r.stdout).toContain('FAIL action_guard exige --root <repo> e --log <relato>');
+  });
+
+  it('com --root e --log válidos sai 0 e cita o relato', () => {
+    const root = repoGit();
+    escreve(root, 'scripts/novo.js', '// novo\n');
+    const relato = relatoFora('AÇÃO: criei scripts/novo.js\n');
+    const r = spawnSync(
+      'node', ['scripts/action_guard.js', '--root', root, '--log', relato],
+      { encoding: 'utf8' });
+    expect(r.status).toBe(0);
+    expect(r.stdout.startsWith('PASS ')).toBe(true);
   });
 });
