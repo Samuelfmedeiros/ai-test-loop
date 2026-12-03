@@ -133,10 +133,18 @@ def runner_fingerprint() -> dict:
     O orquestrador (que vive FORA deste repo) mantem o hash esperado e compara.
     """
     aqui = os.path.dirname(os.path.abspath(__file__))
+    # O contrato do pin (roger-runner-pin.py, FORA do repo) mede
+    # loop_runner.py + loop_runner.js — os DOIS runners. A identidade do critic
+    # tem de medir os MESMOS arquivos, senao o gate acusa runner_drift para
+    # sempre: o fingerprint media `__file__` (gate_core.py) enquanto o pin media
+    # loop_runner.py. Medido 03/12/2026: fingerprint py=801c5c2b (gate_core) vs
+    # pin py=e81a9506 (loop_runner) => runner_drift falso end-to-end.
+    # Corrigido: "o runner e o JS irmao" = loop_runner.py + loop_runner.js.
+    py = os.path.join(aqui, "loop_runner.py")
     js = os.path.join(aqui, "loop_runner.js")
     return {
         "version": RUNNER_VERSION,
-        "py_sha256": _sha256_file(os.path.abspath(__file__)),
+        "py_sha256": _sha256_file(py) if os.path.exists(py) else None,
         "js_sha256": _sha256_file(js) if os.path.exists(js) else None,
     }
 
