@@ -43,7 +43,9 @@
   "scripts": {
     "test": "node scripts/selftest.js",
     "vitest": "vitest run",
-    "vitest:ci": "vitest run --coverage"
+    "vitest:ci": "vitest run --coverage",
+    "test:py": "python3 -m pytest tests/ -q",
+    "test:cov": "python3 -m pytest tests/ --cov=scripts --cov-report=term --cov-branch"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
