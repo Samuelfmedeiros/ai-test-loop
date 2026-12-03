@@ -71,12 +71,14 @@ describe('regression_ledger.cliShow', () => {
 describe('vistoria.cliDemo', () => {
   it('--demo imprime o cartao de exemplo com nota, veredito e itens', () => {
     const linhas = capturaSaida(() => vistoria.cliDemo(['node', 'v.js', '--demo']));
-    const cartao = linhas.join('\n');
-    expect(linhas.length).toBeGreaterThan(5);
+    expect(linhas).toHaveLength(1); // o cartao inteiro sai em um console.log
+    const cartao = linhas[0];
+    expect(cartao.split('\n').length).toBeGreaterThan(5);
     expect(cartao).toContain('NOTA 62/100');
     expect(cartao).toContain('REPROVADO');
-    expect(cartao).toContain('Super Hero Royale');
+    expect(cartao).toContain('Precisa de 85');
     expect(cartao).toContain('Library, Logs');
+    expect(cartao).toContain('compilação do jogo');
     expect(cartao).toContain('compilação do jogo');
   });
 
