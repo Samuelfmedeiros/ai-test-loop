@@ -64,8 +64,10 @@ function check(root, relatoPath) {
   return [true, `${mudados.length} arquivo(s) mudado(s), todos citados no relato`];
 }
 
-function main() {
-  const args = process.argv.slice(2);
+// main(argv) com argv opcional: chamada de dentro do processo (teste) passa
+// o array; execucao direta segue usando process.argv. Mesmo contrato CLI.
+function main(argv) {
+  const args = (argv || process.argv).slice(2);
   const val = (flag) => { const i = args.indexOf(flag); return i >= 0 ? args[i + 1] : null; };
   const root = val('--root');
   const relato = val('--log');
