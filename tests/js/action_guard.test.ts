@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -129,6 +129,53 @@ describe('check', () => {
     // b.test.ts não foi citado — o guard cobra arquivo por arquivo
     expect(ok).toBe(false);
     expect(msg).toContain('tests/js/b.test.ts');
+  });
+});
+
+// main() era o buraco de cobertura do modulo (linhas 68-75): o CLI so era
+// exercitado por subprocesso, que nao entra no mapa do v8. Chamada direta
+// com console.log capturado — assert na mensagem, no rc e nos dois trilhos
+// do veredito.
+const capturaSaida = (fn: () => void): string[] => {
+  const spy = vi.spyOn(console, 'log').mockImplementation(() => {});
+  try {
+    fn();
+    return spy.mock.calls.map((c) => c.map(String).join(' '));
+  } finally {
+    spy.mockRestore();
+  }
+};
+
+describe('main', () => {
+  it('sem --root/--log devolve 1 e o FAIL do contrato', () => {
+    const saida = capturaSaida(() => guard.main(['node', 'action_guard.js']));
+    expect(saida).toEqual(['FAIL action_guard exige --root <repo> e --log <relato>']);
+  });
+
+  it('repo limpo devolve 0 com PASS de nada a declarar', () => {
+    const root = repoGit();
+    const relato = relatoFora('AÇÃO: nada ainda\n');
+    const saida = capturaSaida(() =>
+      guard.main(['node', 'action_guard.js', '--root', root, '--log', relato]));
+    expect(saida[0]).toBe('PASS nenhuma mudança no repo — nada a declarar');
+  });
+
+  it('mudanca nao declarada devolve 1 e lista o arquivo', () => {
+    const root = repoGit();
+    escreve(root, 'scripts/novo.js', '// novo\n');
+    const relato = relatoFora('trabalho feito, sem declarar\n');
+    const saida = capturaSaida(() =>
+      guard.main(['node', 'action_guard.js', '--root', root, '--log', relato]));
+    expect(saida[0]).toContain('FAIL mudança sem ação declarada: scripts/novo.js');
+  });
+
+  it('mudanca declarada devolve 0 e conta os arquivos', () => {
+    const root = repoGit();
+    escreve(root, 'scripts/novo.js', '// novo\n');
+    const relato = relatoFora('AÇÃO: criei scripts/novo.js\n');
+    const saida = capturaSaida(() =>
+      guard.main(['node', 'action_guard.js', '--root', root, '--log', relato]));
+    expect(saida[0]).toBe('PASS 1 arquivo(s) mudado(s), todos citados no relato');
   });
 });
 

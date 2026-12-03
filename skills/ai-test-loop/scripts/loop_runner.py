@@ -97,9 +97,22 @@ try:
     )
 except ImportError:  # execucao direta: python scripts/loop_runner.py
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    # Os DOIS caminhos de import tem de exportar a MESMA API: medido 03/12/2026,
+    # o fallback (execucao direta, `python scripts/loop_runner.py`) nao re-exportava
+    # CHECK_KEYS/TOP_LEVEL_KEYS/FINGERPRINT_EXCLUDE/RUNNER_VERSION, entao
+    # tests/test_fingerprint_schema.py morria com `AttributeError: module
+    # 'lr_schema' has no attribute 'CHECK_KEYS' — 1 falha vermelha na suite.
+    # Qualquer nome novo entra nos DOS blocos; tests/test_runner_pin_ledger.py
+    # trava a paridade.
     from gate_core import (  # noqa: E402
+        CHECK_KEYS,  # noqa: F401 — re-export de API (docstring do modulo)
+        FINGERPRINT_EXCLUDE,  # noqa: F401 — re-export de API (docstring do modulo)
+        RUNNER_VERSION,  # noqa: F401 — re-export de API (docstring do modulo)
+        TOP_LEVEL_KEYS,  # noqa: F401 — re-export de API (docstring do modulo)
         ConfigInvalida,  # noqa: F401 — re-export de API (docstring do modulo)
+        _sha256_file,  # noqa: F401 — re-export de API (docstring do modulo)
         config_fingerprint,  # noqa: F401 — re-export de API (docstring do modulo)
+        parse_junit_xml,  # noqa: F401 — re-export de API (docstring do modulo)
         drift_approval_id,  # noqa: F401 — re-export de API (docstring do modulo)
         migrate_config,  # noqa: F401 — re-export de API (docstring do modulo)
         parse_test_counts,  # noqa: F401 — re-export de API (docstring do modulo)
