@@ -3,7 +3,6 @@
 
 Medido 12/11/2026: módulo não tinha testes unitários, coverage 0%.
 """
-import json
 import os
 import sys
 import tempfile
