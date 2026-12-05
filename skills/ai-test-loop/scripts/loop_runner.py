@@ -458,6 +458,15 @@ def run_check(chk: dict) -> dict:
             + "\n...[truncated]...\n"
             + evidence[-half:]
         )
+        # Corte duro final: a janela é feita por LINHAS, então uma linha
+        # gigante (20000 x de ruído, stack minificado) reconstituía o texto
+        # inteiro e o teto estourava — medido 05/12/2026: 28103 chars contra
+        # MAX_OUTPUT_CHARS=8000. head+rabo depois garante o teto em qualquer
+        # formato, sem depender de quantas linhas a saída tem.
+        if len(evidence) > MAX_OUTPUT_CHARS:
+            _marca = "\n...[truncado: linha unica maior que o teto]...\n"
+            _lado = max(0, (MAX_OUTPUT_CHARS - len(_marca)) // 2)
+            evidence = (evidence[:_lado] + _marca + evidence[-_lado:])
     return {
         "name": name,
         "cmd": chk["cmd"],
