@@ -12,6 +12,10 @@ npx ai-test-loop --config loop.json   # não precisa de Python
 Sem chave de API, sem dependência, sem chamada de modelo. Versão com entrega por e-mail e os packs
 prontos: https://skills.seu.pet/gratis/ai-test-loop?utm_source=npm&utm_medium=readme&utm_campaign=ai-test-loop
 
+**Não quer instalar nada?** Cole o link do repositório (ou suba o `.zip` de um repo privado) e leia
+a nota, os gaps e a evidência no navegador, em segundos:
+https://skills.seu.pet/avaliar?utm_source=github&utm_medium=readme&utm_campaign=web-evaluator
+
 ## Integridade do runner e do contrato (v1.1.2, 12/11/2026)
 
 O gate era decorativo porque **quem escreve o config é quem é avaliado**. Quatro

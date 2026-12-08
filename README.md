@@ -22,6 +22,10 @@ when the agent is about to declare work done:
 npx ai-test-loop --repo https://github.com/you/your-project
 ```
 
+**Don't want to install anything?** Paste your repo link (or drop a private repo's `.zip`) and read
+the score, gaps and evidence in your browser, in seconds:
+**https://skills.seu.pet/avaliar?utm_source=github&utm_medium=readme&utm_campaign=web-evaluator**
+
 Real output from a project that had no config at all (the CLI prints in Portuguese, pt-BR, today — an English output mode is not shipped yet):
 
 ```
