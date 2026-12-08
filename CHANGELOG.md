@@ -3,6 +3,23 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 Versionamento: [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.5.0] — 2026-12-08
+
+### Corrigido
+
+- **Teto de evidencia por caractere, não só por linha.** A janela de saída era
+  feita por LINHAS (`head` + `tail`): uma linha única gigante (stack minificado,
+  dump de 20000+ caracteres) reconstituía o texto inteiro e o teto estourava —
+  medido em 05/12/2026: 28103 caracteres contra `MAX_OUTPUT_CHARS=8000`. Agora o
+  corte final é por caractere depois do slice por linha, então o teto vale em
+  qualquer formato de saída, sem depender de quantas linhas ela tem.
+
+### Adicionado
+
+- **539 linhas de evidencia em 3 modulos unitarios** (`test_action_guard_units.py`,
+  `test_bakeoff_units.py`, `test_loop_runner_units.py`): guarda de ação, bakeoff
+  e o runner contra regressão. Suite completa: 388 passed.
+
 ## [1.4.0] — 2026-12-02
 
 ### Adicionado
