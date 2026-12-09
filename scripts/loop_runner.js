@@ -878,4 +878,32 @@ function main() {
   return gate ? 0 : 1;
 }
 
-process.exit(main());
+// Exportar para testes (quando carregado como módulo) e manter comportamento CLI
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = {
+    parseArgs,
+    loadConfig,
+    score,
+    fingerprint,
+    migrateConfig,
+    runnerFingerprint,
+    sha256File,
+    shellFor,
+    truncate,
+    parseTestCounts,
+    die,
+    runCheck,
+    DEFAULT_TIMEOUT,
+    MAX_OUTPUT_CHARS,
+    RUNNER_VERSION,
+  };
+}
+
+// Apenas executar main() se for script principal (não módulo carregado)
+// Em CommonJS, module.parent é null quando executado diretamente via node script.js
+// Mas em alguns ambientes, module.parent pode não existir, então verificamos a existência
+const isMainModule = typeof module !== 'undefined' && 
+  (!module.parent || process.argv[1] === module.filename);
+if (isMainModule) {
+  process.exit(main());
+}

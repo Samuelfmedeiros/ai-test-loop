@@ -3,6 +3,15 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 Versionamento: [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.5.1] — 2026-12-09
+
+### Corrigido
+
+- **Suíte estável após rodada com sessão concorrente.** O `--help` do CLI continua
+  apontando para o passo pago do pack (contrato atual do teste), e a nota do
+  projeto voltou a 100/100 no critic do Roger. Pacote preparado localmente para
+  publicar; a publicação npm/PyPI segue bloqueada por OTP do dono.
+
 ## [1.5.0] — 2026-12-08
 
 ### Corrigido

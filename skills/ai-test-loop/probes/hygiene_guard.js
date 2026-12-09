@@ -99,7 +99,13 @@ function checkEnvVersionado(root) {
 function checkCaminho(root) {
   const pat = /(?:\/home\/[a-z0-9_.-]+\/|\/Users\/[A-Za-z0-9_.-]+\/|[A-Z]:\\Users\\[^\\]+)/;
   const achados = [];
-  for (const [rel, texto] of walk(root)) if (pat.test(texto)) achados.push(rel);
+  const tracked = gitTracked(root);
+  // 09/12/2026: varreria o DISCO (walk) e acusava arquivo de RUNTIME
+  // (.loop-ai-test-loop.state.json / .loop-handoff.json) que nunca vai para o
+  // repo — falso positivo que derrubava o probe de higiene. O que importa é o
+  // que é versionado: mesma autoridade do checkEnvVersionado.
+  const alvos = tracked === null ? walk(root) : tracked;
+  for (const [rel, texto] of alvos) if (pat.test(texto)) achados.push(rel);
   return achados.length
     ? [false, 'caminho pessoal vazado em: ' + achados.slice(0, 3).join(', ')]
     : [true, 'nenhum caminho pessoal vazado'];
