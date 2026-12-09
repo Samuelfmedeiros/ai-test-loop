@@ -1,7 +1,7 @@
 # Pin do runner — justificativas de re-pin
 
 O pin vive **fora** do repo (`~/.hermes/state/roger-runner-pin.json`, gravado por
-`~/.hermes/scripts/roger-runner-pin.py`). Ele congela o hash do crítico para que
+`$HERMES_SCRIPTS/roger-runner-pin.py`). Ele congela o hash do crítico para que
 o réu não possa reescrever o código que aprova a entrega. Hash divergente →
 `GATE=blocked ... motivo=runner_drift`, exit 3.
 
@@ -12,11 +12,11 @@ sabe distinguir correção de adulteração.
 
 ```bash
 # estado atual (rc=3 se divergir)
-/home/samuel/.hermes/hermes-agent/venv/bin/python3 ~/.hermes/scripts/roger-runner-pin.py check
+$HERMES_PY $HERMES_SCRIPTS/roger-runner-pin.py check
 # repinar DEPOIS de commitar a mudanca e com os testes verdes
-/home/samuel/.hermes/hermes-agent/venv/bin/python3 ~/.hermes/scripts/roger-runner-pin.py pin --by "<quem/rodada/round>"
+$HERMES_PY $HERMES_SCRIPTS/roger-runner-pin.py pin --by "<quem/rodada/round>"
 # conferir que o gate passa com o pin novo
-ROGER_RUNNER_PY_SHA256=$(/home/samuel/.hermes/hermes-agent/venv/bin/python3 ~/.hermes/scripts/roger-runner-pin.py env --key py) \
+ROGER_RUNNER_PY_SHA256=$($HERMES_PY $HERMES_SCRIPTS/roger-runner-pin.py env --key py) \
   ./scripts/loop_runner.py --config loop.json
 ```
 

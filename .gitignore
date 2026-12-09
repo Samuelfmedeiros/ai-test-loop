@@ -26,3 +26,11 @@ node_modules/
 .coverage
 coverage/
 dist-py/
+# 09/12/2026 — probe hygiene do roger_gate acusava ".gitignore nao cobre .env"
+# e estado de runtime do loop vazando caminho pessoal.
+.env
+.env.*
+!.env.example
+.loop-*.json
+.loop-handoff.json
+.loop-ai-test-loop.state.json

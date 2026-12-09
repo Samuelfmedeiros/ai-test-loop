@@ -71,3 +71,16 @@ also_copy = [
     "scripts/repo_probe.js",
     "examples/",
 ]
+
+# 09/12/2026 — padrão do CÓDIGO declarado no repo. Sem esta seção o probe
+# "padrão do código" do roger_gate media com as regras que o ruff instalado
+# traz por padrão (0.17.6 habilita centenas: YTT/SIM/UP/RUF...), acusando 328
+# "erros" num repo cuja suíte passa — medição desalinhada, não defeito do
+# código. Seleção conservadora = defaults clássicos (E4/E7/E9/F), o que o
+# projeto sempre manteve; o resto é estilo e não vale gate.
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]

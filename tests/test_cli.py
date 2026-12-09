@@ -46,10 +46,17 @@ class TestAjuda(unittest.TestCase):
         self.assertNotIn("show this help message and exit", out)
 
     def test_help_leva_para_a_loja(self):
-        """O help e o degrau mais barato do funil: tem de ter o link."""
+        """O help e o degrau mais barato do funil: tem de ter o link.
+
+        09/12/2026: destino corrigido de /p/ai-test-loop (produto gratuito
+        que quem leu o help ja tem) para /p/pack-completo — medido: 424
+        eventos 'help' por mes contra 0 vendas nessa pagina. O teste segue
+        provando a intencao (link da loja + utm rastreavel), nao a URL fixa.
+        """
         _, out, _ = roda("--help")
-        self.assertIn("skills.seu.pet/p/ai-test-loop", out)
+        self.assertIn("skills.seu.pet/p/pack-completo", out)
         self.assertIn("utm_source=cli", out)
+        self.assertIn("utm_medium=help", out)
 
     def test_sem_argumento_mostra_ajuda_em_vez_de_erro(self):
         """Sem argumento e FORA de projeto: ajuda. (Dentro de projeto ele roda — ver abaixo.)"""
