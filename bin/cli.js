@@ -178,7 +178,7 @@ OPÇÕES DO WRAPPER
 
 Não precisa de Python: o runner é Node puro. Não faz deploy, não faz merge e não abre rede.
 
-Pacote completo, packs e suporte: https://skills.seu.pet/p/ai-test-loop?utm_source=cli&utm_medium=help&utm_campaign=ai-test-loop
+Pacote completo, packs e suporte: https://skills.seu.pet/p/pack-completo?utm_source=cli&utm_medium=help&utm_campaign=ai-test-loop
 `;
 
 // ---------------------------------------------------------------- execução
