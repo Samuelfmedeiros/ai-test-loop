@@ -27,6 +27,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shlex
 import subprocess
 import sys
 import time
@@ -101,7 +102,7 @@ def exige_arvore_limpa(raiz: str, allow_dirty: bool) -> None:
 def _roda_builder(raiz: str, comando: str, timeout_s: float) -> tuple[bool, float, str]:
     inicio = time.monotonic()
     try:
-        proc = subprocess.run(comando, shell=True, cwd=raiz, capture_output=True,
+        proc = subprocess.run(shlex.split(comando), shell=False, cwd=raiz, capture_output=True,
                               text=True, timeout=timeout_s)
     except subprocess.TimeoutExpired:
         return False, time.monotonic() - inicio, f"timeout de {timeout_s:.0f}s"
