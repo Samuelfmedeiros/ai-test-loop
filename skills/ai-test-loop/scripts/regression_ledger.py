@@ -64,9 +64,9 @@ def normaliza(texto: str) -> str:
 
 
 def assinatura(nome_check: str, evidencia: str) -> str:
-    """SHA1 estável da falha: nome da checagem + motivo normalizado."""
+    """SHA256 estável da falha: nome da checagem + motivo normalizado."""
     base = f"{nome_check.strip()}||{normaliza(evidencia)[:400]}"
-    return hashlib.sha1(base.encode("utf-8")).hexdigest()[:16]
+    return hashlib.sha256(base.encode("utf-8")).hexdigest()[:16]
 
 
 def rotulo(nome_check: str, evidencia: str) -> str:

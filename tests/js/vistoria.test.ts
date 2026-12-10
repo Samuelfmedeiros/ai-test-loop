@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
@@ -13,6 +13,7 @@ const vistoria = require('../../scripts/vistoria.js') as {
                        regressoes: number, orcNaoRodados: number) => string;
   MAX_LINHAS: number;
   MAX_ITENS: number;
+  cliDemo: (argv: string[]) => void;
 };
 
 describe('constantes do cartao', () => {
@@ -112,6 +113,15 @@ describe('render', () => {
     expect(primeira.startsWith('┌')).toBe(true);
     expect(primeira.endsWith('┐')).toBe(true);
     expect(primeira.length).toBeGreaterThanOrEqual(46);
+  });
+});
+
+describe('cliDemo', () => {
+  it('cliDemo roda demo quando arg --demo esta presente', () => {
+    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+    vistoria.cliDemo(['node', 'vistoria.js', '--demo']);
+    expect(logSpy).toHaveBeenCalled();
+    logSpy.mockRestore();
   });
 });
 

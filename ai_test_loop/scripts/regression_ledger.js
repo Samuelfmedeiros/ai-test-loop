@@ -36,7 +36,7 @@ function normaliza(texto) {
 
 function assinatura(nomeCheck, evidencia) {
   const base = `${String(nomeCheck || '').trim()}||${normaliza(evidencia).slice(0, 400)}`;
-  return crypto.createHash('sha1').update(base, 'utf8').digest('hex').slice(0, 16);
+  return crypto.createHash('sha256').update(base, 'utf8').digest('hex').slice(0, 16);
 }
 
 function rotulo(nomeCheck, evidencia) {
