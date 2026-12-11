@@ -75,11 +75,23 @@ function checkLicenca(root) {
     ? [true, 'licença declarada'] : [false, 'sem licença — uso externo fica indefinido'];
 }
 
+// 11/12/2026 (medido no skills-shop): o copy do produto citava
+// `senha='your-password'` num cmd de exemplo e o guard marcava como segredo.
+// Scanners de segredo de verdade tratam placeholder como não-segredo — o
+// valor precisa parecer REAL para valer achado. Lista curta e explícita:
+// falso-negativo desses termos é aceitável; falso-positivo pune repo limpo.
+const PLACEHOLDER_VALOR = /(?:your|sua|my|minha)[- _]?(?:password|passwd|senha)|changeme|change-me|example[- _]?(?:password|token)|placeholder|xxxxx|<senha>|<token>/i;
+
 function checkSegredo(root) {
   const achados = [];
   for (const [rel, texto] of walk(root)) {
     for (const [rotulo, re] of SECRET_PATTERNS) {
-      if (re.test(texto)) { achados.push(`${rel} (${rotulo})`); break; }
+      const m = texto.match(re);
+      if (!m) continue;
+      const valor = m[0].slice(m[0].search(/["']/) + 1).replace(/["']$/, '');
+      if (PLACEHOLDER_VALOR.test(valor)) continue; // exemplo, não segredo
+      achados.push(`${rel} (${rotulo})`);
+      break;
     }
   }
   return achados.length

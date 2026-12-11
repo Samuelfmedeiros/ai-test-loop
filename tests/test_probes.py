@@ -137,3 +137,43 @@ class TestParidadeProbes(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+class TestGuardSegredoPlaceholder(unittest.TestCase):
+    """11/12/2026 — medido no skills-shop: o copy do PRODUTO citava
+    `senha='your-password'` num cmd de exemplo e o guard marcava como segredo
+    versionado (falso positivo que deixava o gate vermelho com repo limpo).
+    Scanners de segredo de verdade têm allowlist de placeholder: valor com
+    cara de exemplo não é achado; valor com cara de real continua sendo."""
+
+    GUARD = os.path.join(RAIZ, "probes", "hygiene_guard.js")
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="atl-segredo-")
+        if not os.path.isdir(os.path.join(RAIZ, "probes")):
+            self.skipTest("probes/ ausente na distribuição")
+
+    def _roda(self, corpo, nome="app.py"):
+        _escrever(self.tmp, nome, corpo)
+        r = subprocess.run(
+            ["node", self.GUARD, "--check", "segredo", "--root", self.tmp],
+            capture_output=True, text=True, timeout=60,
+        )
+        saida = (r.stdout or r.stderr).strip()
+        return ("PASS" in saida), saida
+
+    @unittest.skipIf(not TEM_NODE, "node ausente na máquina")
+    def test_placeholder_nao_e_achado(self):
+        ok, saida = self._roda(
+            "x = abrir(senha='your-password')  # exemplo de uso\n")
+        self.assertTrue(ok, f"placeholder marcado como segredo: {saida}")
+
+    @unittest.skipIf(not TEM_NODE, "node ausente na máquina")
+    def test_valor_real_continua_achado(self):
+        ok, saida = self._roda(
+            "x = abrir(senha='Rh7#kPq2!mZvTreal')  # segredo de verdade\n")
+        self.assertFalse(ok, f"segredo real passou batido: {saida}")
+
+    @unittest.skipIf(not TEM_NODE, "node ausente na máquina")
+    def test_placeholders_conhecidos_nao_e_achado(self):
+        ok, _ = self._roda("TOKEN = 'changeme'\n")
+        self.assertTrue(ok, "'changeme' marcado como segredo")
