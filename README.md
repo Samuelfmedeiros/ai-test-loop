@@ -413,3 +413,20 @@ writing the checks is the slow part — CI gates, visual regression, MCP servers
 ## License
 
 MIT — see `LICENSE`. Use it commercially, fork it, ship it.
+
+## Publicação no npm (fluxo da conta safm — publicação em 2 tempos)
+
+Esta conta npm usa **staged publishing**: a versão vai primeiro para um
+staging e só se torna pública com a aprovação do dono (2FA). `npm publish`
+direto morre com `E_STAGE_REQUIRED` — não é erro de permissão, é o fluxo.
+
+```bash
+scripts/publicar_npm.sh            # gate + tarball + npm stage publish
+# aprovação (dono, 2FA):
+npm stage approve <stage-id> --otp <código-do-autenticador>
+# confirmação:
+npm view ai-test-loop version
+```
+
+13/12/2026: `1.5.1` publicado por este fluxo (stage id 0b3662e0, aprovado pelo
+Samuel). O erro que motivou o script está documentado no cabeçalho dele.
