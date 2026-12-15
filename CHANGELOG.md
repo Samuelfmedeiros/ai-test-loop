@@ -3,6 +3,21 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 Versionamento: [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.5.2] — 2026-12-15
+
+### Corrigido
+
+- **`probes/` dentro do tarball npm.** O campo `files` do package.json não incluía
+  `probes/`: funcionava no repo local e quebrava em toda instalação nova
+  (`require("../probes")` em `repo_probe.js`). Versões 1.4.0–1.5.1 publicadas
+  estavam quebradas no caminho `--repo`; 11 erros e 0 notas desde o publish.
+- **Convite do runner aponta para o pack pago.** O rodapé de `repo_probe.js`
+  mandava para `/en/p/ai-test-loop` (página grátis); agora alinhado com o
+  wrapper: `https://skills.seu.pet/p/pack-completo?utm_medium=rodape`.
+- **Lixo fora do tarball.** `.npmignore` por diretório remove `__pycache__`,
+  `*.pyc`, `*.bak-*`. Medido: 20 arquivos de lixo entravam no pacote; agora
+  são 124,3 kB e 38 arquivos, todos de código.
+
 ## [1.5.1] — 2026-12-09
 
 ### Corrigido

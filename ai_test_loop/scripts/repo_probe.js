@@ -606,7 +606,7 @@ function prepareRepo(target) {
 // Silêncio obrigatório em CI e quando a pessoa pediu saída limpa (NO_COLOR). Propaganda
 // em log de pipeline quebra contrato; uma linha no terminal de quem rodou é aceitável.
 const LOJA_URL =
-  "https://skills.seu.pet/en/p/ai-test-loop" +
+  "https://skills.seu.pet/p/pack-completo" +
   "?utm_source=cli&utm_medium=rodape&utm_campaign=ai-test-loop";
 
 function convite() {
