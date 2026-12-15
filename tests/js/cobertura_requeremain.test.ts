@@ -24,6 +24,7 @@ const limpa = (d: string) => fs.rmSync(d, { recursive: true, force: true });
 describe('action_guard require.main via subprocesso', () => {
   it('com --root/--log validos executa main() e sai 0 (cobre require.main)', () => {
     const root = TMP();
+    const relatoDir = TMP();
     try {
       fs.writeFileSync(path.join(root, '.gitkeep'), '');
       // inicializa git
@@ -33,7 +34,7 @@ describe('action_guard require.main via subprocesso', () => {
       spawnSync('git', ['-C', root, 'add', '.gitkeep'], { stdio: 'ignore' });
       spawnSync('git', ['-C', root, 'commit', '--quiet', '-m', 'base'], { stdio: 'ignore' });
 
-      const relato = path.join(root, 'relato.txt');
+      const relato = path.join(relatoDir, 'relato.txt');
       fs.writeFileSync(relato, 'AÇÃO: nada ainda\n');
 
       const cli = require.resolve('../../scripts/action_guard.js');
@@ -44,6 +45,7 @@ describe('action_guard require.main via subprocesso', () => {
       expect(r.stdout).toContain('PASS');
     } finally {
       limpa(root);
+      limpa(relatoDir);
     }
   });
 });
