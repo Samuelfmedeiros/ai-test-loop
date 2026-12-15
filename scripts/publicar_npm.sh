@@ -22,11 +22,21 @@ NOME=$(node -p "require('./package.json').name")
 echo "== ${NOME}@${VERSAO} — publicação npm em 2 tempos (stage -> aprovação) =="
 
 # 1) GATE: a suíte completa tem de estar verde ANTES de publicar (regra do dono).
-if [ -f tests/test_shop.py ] || [ -d tests ]; then
-  echo "[1/4] suíte pytest..."
-  python3 -m pytest tests/ -q -p no:cacheprovider --timeout=180 \
-    || { echo "🔴 suíte vermelha — publicação abortada"; exit 1; }
-fi
+# MEDIDO 15/12/2026: este script chamava `python3` do PATH, que no ambiente do
+# gateway NAO tem pytest — o gate abortava com "No module named pytest" sendo
+# que a suíte passa 391/391 num venv do host. Falso-vermelho trava publicação.
+# Cura: escolher o primeiro interpretador que REALMENTE tem pytest.
+PY_GATE=""
+for cand in "$(command -v python3)" \
+            /home/samuel/.hermes/installs/*/environments/*/venv/bin/python \
+            .venv/bin/python venv/bin/python; do
+  [ -x "$cand" ] || continue
+  if "$cand" -c "import pytest" >/dev/null 2>&1; then PY_GATE="$cand"; break; fi
+done
+[ -n "$PY_GATE" ] || { echo "🔴 nenhum interpretador com pytest encontrado — publicação abortada"; exit 1; }
+echo "[1/4] suíte pytest (${PY_GATE})..."
+"$PY_GATE" -m pytest tests/ -q -p no:cacheprovider \
+  || { echo "🔴 suíte vermelha — publicação abortada"; exit 1; }
 
 # 2) Tarball validado (sem surpresa de arquivos).
 echo "[2/4] tarball (dry-run)..."
