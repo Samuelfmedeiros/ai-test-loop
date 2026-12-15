@@ -22,6 +22,13 @@ ROGER_RUNNER_PY_SHA256=$($HERMES_PY $HERMES_SCRIPTS/roger-runner-pin.py env --ke
 
 ## Registro
 
+### 2026-12-15 — js=`1af7d7815f161797`
+
+- **Motivo:** correção medida, não adulteração. O commit `8e2cea7` (release 1.5.1) adicionou o bloco `module.exports` e o guard `isMainModule` a `scripts/loop_runner.js` para que o runner possa ser importado como módulo em testes in-process sem executar `main()` — paridade com o contrato do pin (testabilidade do critic). Isso alterou o hash JS de `6d5550e5694629d1` para `1af7d7815f161797`, gerando o `runner_drift` do gap da rodada 2. As 3 cópias do runner (canônica + 2 espelhos) foram re-sincronizadas e estão idênticas.
+- **Commits:** `8e2cea7` (release: 1.5.1 — versão canônica e cópias alinhadas; adicionou module.exports a loop_runner.js).
+- **Prova antes de repinar:** `python3 scripts/sync_copies.py --check` → todas as cópias idênticas à canônica; `pytest tests/test_runner_pin_ledger.py tests/test_fingerprint_schema.py tests/test_sync_copies_unit.py` → 35 passed; `node scripts/selftest.js` → TUDO OK.
+- **Quem:** worker `general`, rodada 2 do loop — gap `runner_drift` (`js 1af7d7815f161797 != 6d5550e5694629d1`). Re-pin pendente do orquestrador via `roger-runner-pin.py pin --by general/round-2`.
+
 ### 2026-12-03 — py=`064aab146fd694aa` js=`6d5550e5694629d1`
 
 - **Motivo:** correção medida, não adulteração. O ramo `except ImportError` de
