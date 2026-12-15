@@ -3,6 +3,25 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 Versionamento: [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.5.3] — 2026-12-15
+
+### Adicionado
+
+- **Guarda de regressão do pin do runner** (`tests/test_runner_pin_integracao.py` e
+  `tests/js/cobertura_requeremain.test.ts`): o hash js do runner e a exigência de
+  cobertura vitest voltarem a ser medidos a cada rodada.
+
+### Corrigido
+
+- **Cobertura vitest volta a ser medida** (`vitest.config.mts`, carregamento ESM).
+- **Falso-positivo de segredo no `hygiene_guard`** (campanha Roger 15/12):
+  `senha='your-password'` em exemplo de README era marcado como segredo e
+  derrubava a nota de repo limpo. Placeholder explícito agora é ignorado —
+  scanner de verdade exige valor com cara de real.
+- Gate do `publicar_npm.sh` escolhia `python3` do PATH (sem pytest no ambiente do
+  gateway) e abortava com falso-vermelho; agora seleciona um interpretador que
+  realmente tem pytest.
+
 ## [1.5.2] — 2026-12-15
 
 ### Corrigido
@@ -17,12 +36,6 @@ Versionamento: [SemVer](https://semver.org/lang/pt-BR/).
 - **Lixo fora do tarball.** `.npmignore` por diretório remove `__pycache__`,
   `*.pyc`, `*.bak-*`. Medido: 20 arquivos de lixo entravam no pacote; agora
   são 124,3 kB e 38 arquivos, todos de código.
-- **Falso-positivo de segredo no `hygiene_guard`** (campanha Roger 15/12):
-  `senha='your-password'` em exemplo de README era marcado como segredo e
-  derrubava a nota de repo limpo. Placeholder explícito agora é ignorado —
-  scanner de verdade exige valor com cara de real.
-- **Cobertura vitest medida de novo** (`vitest.config.mts` ESM) e guarda de
-  regressão do pin do runner: 97% de cobertura, 0 arquivos baixos.
 
 ## [1.5.1] — 2026-12-09
 
