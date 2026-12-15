@@ -17,6 +17,12 @@ Versionamento: [SemVer](https://semver.org/lang/pt-BR/).
 - **Lixo fora do tarball.** `.npmignore` por diretório remove `__pycache__`,
   `*.pyc`, `*.bak-*`. Medido: 20 arquivos de lixo entravam no pacote; agora
   são 124,3 kB e 38 arquivos, todos de código.
+- **Falso-positivo de segredo no `hygiene_guard`** (campanha Roger 15/12):
+  `senha='your-password'` em exemplo de README era marcado como segredo e
+  derrubava a nota de repo limpo. Placeholder explícito agora é ignorado —
+  scanner de verdade exige valor com cara de real.
+- **Cobertura vitest medida de novo** (`vitest.config.mts` ESM) e guarda de
+  regressão do pin do runner: 97% de cobertura, 0 arquivos baixos.
 
 ## [1.5.1] — 2026-12-09
 
