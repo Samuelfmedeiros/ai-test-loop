@@ -16,6 +16,14 @@ when the agent is about to declare work done:
 /plugin install ai-test-loop --marketplace Samuelfmedeiros/ai-test-loop
 ```
 
+**Any of the other agents?** One command installs it across 79 of them
+(Codex, Cursor, Copilot, Gemini CLI, Zed, Cline, Amp, Goose, OpenCode and more),
+verified 2026-12-16 with `npx skills add`:
+
+```bash
+npx skills add Samuelfmedeiros/ai-test-loop
+```
+
 **Just want a score for your project?** Paste the path or the GitHub URL — no config file:
 
 ```bash

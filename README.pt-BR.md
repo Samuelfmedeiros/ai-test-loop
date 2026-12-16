@@ -9,6 +9,13 @@ de verdade, dá nota 0–100 e barra a entrega abaixo do limite.
 npx ai-test-loop --config loop.json   # não precisa de Python
 ```
 
+Instala em outros agentes além do Claude Code (Codex, Cursor, Copilot, Gemini CLI, Zed, Cline,
+Amp, Goose, OpenCode e mais 71) com um comando, verificado em 16/12/2026:
+
+```bash
+npx skills add Samuelfmedeiros/ai-test-loop
+```
+
 Sem chave de API, sem dependência, sem chamada de modelo. Versão com entrega por e-mail e os packs
 prontos: https://skills.seu.pet/gratis/ai-test-loop?utm_source=npm&utm_medium=readme&utm_campaign=ai-test-loop
 
