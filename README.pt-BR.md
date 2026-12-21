@@ -19,6 +19,18 @@ npx skills add Samuelfmedeiros/ai-test-loop
 Sem chave de API, sem dependência, sem chamada de modelo. Versão com entrega por e-mail e os packs
 prontos: https://skills.seu.pet/gratis/ai-test-loop?utm_source=npm&utm_medium=readme&utm_campaign=ai-test-loop
 
+## Spec primeiro (urdume) — padrão em projetos gerenciados pelo Roger
+
+Quando o projeto é gerenciado pelo Roger/ecossistema ai-test-loop, o caminho padrão é **spec antes dos checks** (corredor urdume):
+
+1. Capturar objetivo em brief (problema, resultado, escopo, critérios de aceite).
+2. Validar fail-closed (`brief_validar.py`).
+3. Gerar/mesclar config + claims de forma aditiva (`config_gerar.py`) — `.bak` datado, idempotente, nunca substitui config existente. Grava `<slug>.json` e o canônico do orquestrador `<slug>.claims.json`.
+4. Intake/lançamento só quando autorizado (`intake.py`, host gate + approvals humanos `held`).
+5. Provar com o gate determinístico (`ai-test-loop` / Roger) — comando real, exit, saída.
+
+O runner do ai-test-loop continua sendo o gate determinístico; o urdume é a camada de spec/intake.
+
 **Não quer instalar nada?** Cole o link do repositório (ou suba o `.zip` de um repo privado) e leia
 a nota, os gaps e a evidência no navegador, em segundos:
 https://skills.seu.pet/avaliar?utm_source=github&utm_medium=readme&utm_campaign=web-evaluator

@@ -106,6 +106,18 @@ npx ai-test-loop --config templates/loop.example.json --dry-run
 > still works — it is the same engine, kept as a mirror so existing installs do not break. New code
 > should use `ai-test-loop`.
 
+## Spec-first (urdume) — default for Roger-managed projects
+
+When a project is managed by Roger / the ai-test-loop ecosystem, the default path is **spec before checks** (urdume corridor):
+
+1. Capture the objective as a brief (problem, result, scope, acceptance criteria).
+2. Validate fail-closed (`brief_validar.py`).
+3. Generate/merge config + claims additively (`config_gerar.py`) — dated `.bak`, idempotent, never replaces existing config. Writes `<slug>.json` and the orchestrator-canonical `<slug>.claims.json`.
+4. Run intake/launch only when authorized (`intake.py`, host gate + held human approvals).
+5. Prove with the deterministic gate (`ai-test-loop` / Roger) — real command, exit, output.
+
+This keeps acceptance criteria traceable to a human brief. The ai-test-loop runner remains the deterministic gate; urdume is the spec/intake layer.
+
 ## The problem
 
 Ask an agent "is this done?" and it answers about its own reasoning. The same context that produced

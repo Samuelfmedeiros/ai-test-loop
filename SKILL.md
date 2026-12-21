@@ -26,6 +26,7 @@ Run steps 1-3 below in the working session, then drive the script for the machin
 
 ## The loop
 
+0. **Spec first (urdume, default when Roger-managed).** Capture a validated brief (objective/problem/result/scope/acceptance criteria), then generate/merge config+claims additively (`brief_validar.py` → `config_gerar.py`, dated `.bak`, idempotent). Human criteria stay as human verdicts (never faked as claims).
 1. **Declare the checks before writing code.** For each check: name, command, weight, and what
    "pass" means. Weights must sum to 100.
 2. **Run the critic** — `python "${CLAUDE_SKILL_DIR}/scripts/loop_runner.py" --config loop.json --round N`.
