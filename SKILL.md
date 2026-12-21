@@ -26,7 +26,7 @@ Run steps 1-3 below in the working session, then drive the script for the machin
 
 ## The loop
 
-0. **Spec first (urdume, default when Roger-managed).** Capture a validated brief (objective/problem/result/scope/acceptance criteria), then generate/merge config+claims additively (`brief_validar.py` → `config_gerar.py`, dated `.bak`, idempotent). Human criteria stay as human verdicts (never faked as claims).
+0. **Spec first (urdume — optional, private companion).** When using the separate urdume tool, capture a validated brief (objective/problem/result/scope/acceptance criteria), then generate/merge config+claims additively (`brief_validar.py` → `config_gerar.py`, dated `.bak`, idempotent). ai-test-loop itself works standalone from `loop.json`; human criteria stay as human verdicts (never faked as claims).
 1. **Declare the checks before writing code.** For each check: name, command, weight, and what
    "pass" means. Weights must sum to 100.
 2. **Run the critic** — `python "${CLAUDE_SKILL_DIR}/scripts/loop_runner.py" --config loop.json --round N`.
@@ -138,7 +138,7 @@ get "no automatic test found" + exit 2. It now gets six real checks (README,
 license, no committed secret, no `.env`, no personal path, `.gitignore`) and a
 partial score with the reason — never a fake green, never "nothing ran".
 
-When configuration really IS needed, Roger never blocks waiting for it: it runs
+When configuration really IS needed, ai-test-loop never blocks waiting for it: it runs
 with what it has, reports partial, and tells you the exact command — on the
 vistoria card, as a ready template in `~/.cache/ai-test-loop/<projeto>/loop.json`
 (never inside your repo), and as a ledger entry the autonomous engine picks up.

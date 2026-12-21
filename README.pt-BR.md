@@ -19,17 +19,18 @@ npx skills add Samuelfmedeiros/ai-test-loop
 Sem chave de API, sem dependência, sem chamada de modelo. Versão com entrega por e-mail e os packs
 prontos: https://skills.seu.pet/gratis/ai-test-loop?utm_source=npm&utm_medium=readme&utm_campaign=ai-test-loop
 
-## Spec primeiro (urdume) — padrão em projetos gerenciados pelo Roger
+## Spec primeiro (urdume)
 
-Quando o projeto é gerenciado pelo Roger/ecossistema ai-test-loop, o caminho padrão é **spec antes dos checks** (corredor urdume):
+O caminho recomendado neste ecossistema é **spec antes dos checks** (corredor urdume). O urdume é
+uma ferramenta complementar e privada — não faz parte do ai-test-loop e não é necessário para usá-lo:
 
 1. Capturar objetivo em brief (problema, resultado, escopo, critérios de aceite).
 2. Validar fail-closed (`brief_validar.py`).
-3. Gerar/mesclar config + claims de forma aditiva (`config_gerar.py`) — `.bak` datado, idempotente, nunca substitui config existente. Grava `<slug>.json` e o canônico do orquestrador `<slug>.claims.json`.
-4. Intake/lançamento só quando autorizado (`intake.py`, host gate + approvals humanos `held`).
-5. Provar com o gate determinístico (`ai-test-loop` / Roger) — comando real, exit, saída.
+3. Gerar/mesclar config + claims de forma aditiva (`config_gerar.py`) — `.bak` datado, idempotente, nunca substitui config existente.
+4. Provar com o gate determinístico — o `ai-test-loop` executa checks reais e reporta comando, exit, saída.
 
-O runner do ai-test-loop continua sendo o gate determinístico; o urdume é a camada de spec/intake.
+Isso mantém os critérios de aceite rastreáveis a um brief humano. O ai-test-loop continua sendo o
+gate determinístico; o urdume é uma camada de spec opcional. O ai-test-loop funciona sozinho, só com um `loop.json`.
 
 **Não quer instalar nada?** Cole o link do repositório (ou suba o `.zip` de um repo privado) e leia
 a nota, os gaps e a evidência no navegador, em segundos:
@@ -45,12 +46,14 @@ furos medidos por exploit e fechados nesta versão:
 `config_sha256` congela a régua, não o código que lê a régua. O agente pode
 reescrever `score()` para `return 100.0` e o hash de config não percebe.
 Agora o runner publica `runner: {version, py_sha256, js_sha256}` no relatório e
-comparar com o hash esperado é papel do orquestrador, que vive **fora** do repo:
+comparar com o hash esperado é papel do orquestrador, que vive **fora** do repo.
+Cada instalação mantém seu próprio mecanismo de pin — este produto público não
+depende de nenhum script local específico:
 
 ```bash
-python3 ~/.hermes/scripts/roger-runner-pin.py pin --by "<quem>"
-python3 ~/.hermes/scripts/roger-runner-pin.py check      # exit 3 se divergir
-ROGER_RUNNER_PY_SHA256=$(python3 ~/.hermes/scripts/roger-runner-pin.py env --key py) \
+runner-pin pin --by "<quem>"       # cada orquestrador implementa o seu
+runner-pin check                   # exit 3 se divergir
+RUNNER_PY_SHA256=$(runner-pin env --key py) \
   ./loop_runner.py --config loop.json
 ```
 
@@ -79,13 +82,13 @@ loader conhece uma chave que o schema não cobre. Foi esse teste que encontrou
 ### 3. `--approve` não é auto-serviço
 
 O ID de aprovação é **derivado do drift** (`sha256(expected+actual)[:8]`) e
-`--approve-by Roger` é obrigatório. O state guarda `approval_snapshot` com o
+`--approve-by "quem aprovou"` é obrigatório. O state guarda `approval_snapshot` com o
 drift e a config do momento — sem ele auditar depois é impossível.
 
 ```bash
 # o bloqueio imprime o id correto:
 GATE=blocked — motivo=config_drift: regua alterada sem aprovacao (a1b2 -> c3d4);
-reexecute com --approve 7f3a91cc --approve-by Roger
+reexecute com --approve 7f3a91cc --approve-by "quem aprovou"
 ```
 
 ### 4. `blocking_gaps` bloqueia (exit 3), não desconta
@@ -178,7 +181,7 @@ Depois: 199 padrões bloqueantes nas 53 configs; 257/257 gaps classificados,
 0 órfãos. Verificação contra o orquestrador real — 12/12 casos no veredito
 esperado (8 bloqueiam, 4 passam).
 
-Mapa versionado em `~/.hermes/profiles/ajudante/state/mapa-severidade-62-critics.json`;
+Mapa versionado no estado do orquestrador de cada instalação;
 `tests/test_severidade_mapa.py` falha se uma classe bloqueante ficar sem gap real
 (regex morto = trava decorativa).
 

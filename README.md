@@ -106,17 +106,18 @@ npx ai-test-loop --config templates/loop.example.json --dry-run
 > still works — it is the same engine, kept as a mirror so existing installs do not break. New code
 > should use `ai-test-loop`.
 
-## Spec-first (urdume) — default for Roger-managed projects
+## Spec-first (urdume)
 
-When a project is managed by Roger / the ai-test-loop ecosystem, the default path is **spec before checks** (urdume corridor):
+The recommended path in this ecosystem is **spec before checks** (urdume corridor). Urdume is a
+separate, private companion tool — not part of ai-test-loop, and not required to use it:
 
 1. Capture the objective as a brief (problem, result, scope, acceptance criteria).
 2. Validate fail-closed (`brief_validar.py`).
-3. Generate/merge config + claims additively (`config_gerar.py`) — dated `.bak`, idempotent, never replaces existing config. Writes `<slug>.json` and the orchestrator-canonical `<slug>.claims.json`.
-4. Run intake/launch only when authorized (`intake.py`, host gate + held human approvals).
-5. Prove with the deterministic gate (`ai-test-loop` / Roger) — real command, exit, output.
+3. Generate/merge config + claims additively (`config_gerar.py`) — dated `.bak`, idempotent, never replaces existing config.
+4. Prove with the deterministic gate — `ai-test-loop` runs real checks and reports command, exit, output.
 
-This keeps acceptance criteria traceable to a human brief. The ai-test-loop runner remains the deterministic gate; urdume is the spec/intake layer.
+This keeps acceptance criteria traceable to a human brief. ai-test-loop stays the deterministic
+gate; urdume is an optional spec layer. ai-test-loop works standalone with just a `loop.json`.
 
 ## The problem
 
@@ -376,7 +377,7 @@ game mode, ledger, budget, action contract, card, bake-off, parity) runs with
 
 ## Automatic, and honest about what it cannot judge (02/12/2026)
 
-Nothing to configure for the usual stacks — and when a stack is new, Roger says
+Nothing to configure for the usual stacks — and when a stack is new, ai-test-loop says
 what it can and cannot measure instead of guessing:
 
 ```

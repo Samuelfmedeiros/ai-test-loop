@@ -1,23 +1,20 @@
 # AGENTS.md — ai-test-loop
 
-> Mesclar, nunca substituir. Projeto do ecossistema Samuel (runner/gate determinístico 0-100 para agentes).
+> Mesclar, nunca substituir. Projeto público: runner/gate determinístico 0-100 para agentes.
 
 ## Papel
-- `ai-test-loop` é o **runner/gate** (Node/Python): executa checks reais, pontua 0-100, bloqueia entrega abaixo do threshold (fail-closed).
-- Roger (`loop_orchestrator_unified.py`) orquestra campanhas; config por slug em `~/.hermes/config/test-loop/<slug>.json`.
+- `ai-test-loop` é o produto público (GitHub/npm): runner/gate determinístico (Node/Python) que executa checks reais, pontua 0-100 e bloqueia entrega abaixo do threshold (fail-closed).
+- Funciona de forma autônoma a partir de um `loop.json`; não depende de nenhuma ferramenta local do dono.
 
-## Fluxo urdume (PADRÃO para este projeto)
-Este projeto segue spec-driven (urdume) como camada de INÍCIO antes do Roger/gate:
-1. Brief/entrevista: `~/projetos/ferramentas/urdume/scaffold/corredor/brief_entrevista.py`
-2. Validar (fail-closed): `brief_validar.py` — o brief é inválido até passar.
-3. Gerar/mesclar config+claims: `config_gerar.py` (ADITIVO, nunca substitui; `.bak` datado; idempotente). Grava também `<slug>.claims.json` (formato do orquestrador vivo).
-4. Intake/lançamento (quando autorizado): `intake.py` (host gate + approvals).
-5. Gate/atestado: Roger + `loop_runner.py` (prova real: comando, exit, saída).
+## Spec-first (urdume)
+- O urdume é uma ferramenta complementar, privada e separada — não faz parte deste produto e não é pré-requisito.
+- Quando usado, o fluxo é: brief/entrevista → validar (fail-closed) → gerar/mesclar config+claims de forma aditiva → gate determinístico.
+- Neste produto, o gate é sempre `scripts/loop_runner.*`; urdume é, no máximo, uma camada de spec opcional.
 
-Artefatos deste projeto:
-- Brief: `~/projetos/ferramentas/urdume/scaffold/corredor/briefs/ai-test-loop/ai-test-loop-20261220.json`
-- Config: `~/.hermes/config/test-loop/ai-test-loop.json` (bloco `brief`, origem `urdume-corredor v1`)
-- Claims: `~/.hermes/config/test-loop/ai-test-loop.claims.json`
+## Identidade — um único Roger neste produto
+- **Roger público = ai-test-loop** (este repo). É o único Roger desta entrega pública.
+- Ferramentas privadas do dono (orquestrador local, urdume) são externas e não fazem parte do produto.
+- Nenhuma doc pública deste repo deve citar paths/configs locais do dono nem apresentar ferramentas privadas como parte do produto.
 
 ## Regras
 - Mesclar, nunca substituir; backup datado antes de alterar config.
@@ -26,5 +23,4 @@ Artefatos deste projeto:
 - Fatos/provas no fechamento (comando, rc, path). Sem hardcode de segredo/token.
 
 ## Estado
-- Fase atual: spec+config alinhados (urdume) — 20/12/2026.
-- Verificação: `brief_validar.py` PASS; claims/config presentes (ver provas no turno).
+- Verificação de referência: `node scripts/selftest.js` + `python3 -m pytest -q` (392 testes).
