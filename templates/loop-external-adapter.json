@@ -1,0 +1,11 @@
+{
+  "name": "external-evidence-adapter",
+  "threshold": 100,
+  "checks": [
+    {
+      "name": "external evidence (opt-in)",
+      "cmd": "python3 scripts/artifact_adapter.py --json",
+      "weight": 100
+    }
+  ]
+}

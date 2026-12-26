@@ -235,3 +235,16 @@ Os mutantes sobreviventes em `parse_test_counts` não eram só falta de cobertur
 
 Nos dois casos o efeito era o mesmo: `min_passed` passava com **menos testes reais**
 do que o exigido. Corrigido, com regressão em `tests/test_gate_parsing.py` (39 testes).
+
+## Adapter opcional de evidência externa
+
+Para um check ponderado apoiado em analisador externo de artefato ou auditoria de
+superfície, inclua `scripts/artifact_adapter.py` como check comum (modelo:
+`templates/loop-external-adapter.json`). Configure `AI_TEST_LOOP_ADAPTER` com o
+argv do produtor JSON e `AI_TEST_LOOP_ADAPTER_TOOL` com o nome do analisador.
+
+O `evidence_id` é hash composto de `(tool, sha256, params_norm)`, sem colisão entre
+analisadores sobre o mesmo artefato. Sem shell, com timeout rígido, ambiente
+filtrado e sem executar o artefato inspecionado. Config ausente, timeout, JSON
+inválido ou `"ok": false` fecham o gate (exit 2, sem `evidence_id`). Desligado por
+padrão: o runner principal segue sem dependências.

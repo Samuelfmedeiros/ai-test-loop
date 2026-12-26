@@ -433,6 +433,19 @@ writing the checks is the slow part — CI gates, visual regression, MCP servers
 
 ## License
 
+## Optional external evidence adapter
+
+Need a weighted check backed by an external artifact analyzer or surface auditor?
+Add `scripts/artifact_adapter.py` as a normal check (template:
+`templates/loop-external-adapter.json`). Set `AI_TEST_LOOP_ADAPTER` to the JSON
+producer's argv and `AI_TEST_LOOP_ADAPTER_TOOL` to the analyzer name.
+
+The adapter emits a compound `evidence_id` over `(tool, sha256, params_norm)` so
+different analyzers over the same artifact never collide. It uses no shell, a hard
+timeout, a filtered environment, and never executes the inspected artifact. Any
+missing config, timeout, bad JSON, or `"ok": false` is fail-closed (exit 2, no
+`evidence_id`). Off by default — the core runner has zero dependencies.
+
 MIT — see `LICENSE`. Use it commercially, fork it, ship it.
 
 ## Publicação no npm (fluxo da conta safm — publicação em 2 tempos)

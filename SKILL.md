@@ -219,3 +219,23 @@ corrected and the gate is released.
 Acceptance proof of this whole section, runnable: `python3 tests/test_aceite_jogo.py`
 seeds 3 defects in a Unity fixture and demands a score < 100, all 3 gaps named,
 the gate blocked, the card free of jargon, and both runners printing the same number.
+
+## Optional external evidence adapter
+
+The core runner stays dumb and dependency-free. When a project needs a check backed
+by an external artifact analyzer or surface auditor, add the opt-in adapter as a
+normal weighted check (see `templates/loop-external-adapter.json`):
+
+```
+AI_TEST_LOOP_ADAPTER="<argv of a JSON producer>" AI_TEST_LOOP_ADAPTER_TOOL=<analyzer> \
+  python3 scripts/artifact_adapter.py --json
+```
+
+`evidence_id` is a compound hash over `(tool, sha256, params_norm)`, so two
+different analyzers over the same artifact never share an identity. The provider
+runs without a shell, under a hard timeout, with a filtered environment, and is
+never allowed to execute the inspected artifact. Missing configuration, missing
+provider, timeout, invalid JSON, or `"ok": false` are **fail-closed**: exit 2,
+`ok: false`, and NO `evidence_id`.
+
+Proof: `python3 -m pytest tests/test_artifact_adapter.py -q`.
