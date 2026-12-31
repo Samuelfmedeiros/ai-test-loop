@@ -1,0 +1,224 @@
+{
+  "round": 2,
+  "scores": [
+    {
+      "round": 1,
+      "score": 90,
+      "gaps": [
+        "runner_drift: o gate foi alterado no repo avaliado ([pin] BLOQUEADO motivo=runner_drift: py e81a9506abdaa1ae != None) — repine com justificativa: /home/samuel/.hermes/hermes-agent/venv/bin/python3 /home/samuel/.hermes/scripts/roger-runner-pin.py pin --by <nome>",
+        "COBERTURA não medida (vitest coverage nao medido (rc=1):     127|   }); |  | ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/8]⎯) — 10pts não concedidos; medir antes de aprovar"
+      ],
+      "detail": {
+        "critic_rc": 0,
+        "coverage": {
+          "total": null,
+          "gaps": [],
+          "low_files": [],
+          "error": "vitest coverage nao medido (rc=1):     127|   }); |  | ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/8]⎯",
+          "stack": "js",
+          "stack_dir": ".",
+          "via": "local"
+        }
+      },
+      "ts": "2026-12-03T14:47:06.336882+00:00",
+      "critic_fp": "167187e07be2"
+    },
+    {
+      "round": 2,
+      "score": 100,
+      "gaps": [],
+      "detail": {
+        "critic_rc": 0,
+        "coverage": {
+          "total": 97,
+          "gaps": [],
+          "low_files": [],
+          "error": "",
+          "stack": "js",
+          "stack_dir": ".",
+          "via": "local"
+        }
+      },
+      "ts": "2026-12-03T15:29:17.200424+00:00",
+      "critic_fp": "167187e07be2"
+    }
+  ],
+  "started_at": "2026-12-03T14:46:25.023200+00:00",
+  "campaign": "6c6ad06",
+  "v3_heal": {
+    "wsl_ok": true,
+    "vmmem": {
+      "used_gb": 0.0,
+      "limit_gb": 0.0,
+      "pct": 0.0
+    },
+    "actions": []
+  },
+  "v2_gh": {
+    "remote": "https://github.com/Samuelfmedeiros/ai-test-loop.git",
+    "owner": "Samuelfmedeiros",
+    "repo": "ai-test-loop",
+    "commits": [
+      {
+        "sha": "6c6ad06",
+        "msg": "test: trava de drift por arquivo (sync_copies) + paridade do espelho no vitest"
+      },
+      {
+        "sha": "34db0fa",
+        "msg": "fix(sync): espelha regression_ledger.js e vistoria.js defasados no CLI extraido"
+      },
+      {
+        "sha": "d3cd407",
+        "msg": "test(coverage): trava de regressao no vitest.config — piso 95/80/90/95"
+      },
+      {
+        "sha": "fc342c1",
+        "msg": "test(coverage): fecha gap de cobertura — CLI extraido + 12 testes novos"
+      },
+      {
+        "sha": "3b808d6",
+        "msg": "test(action_guard): corrige import execFileSync e cwd do subprocesso CLI"
+      }
+    ],
+    "open_prs": [],
+    "latest_release": "v1.2.1 — v1.2.1 — config null não aprova mais tudo",
+    "default_branch": "main",
+    "pushed_at": "2026-12-03T12:45:14Z",
+    "error": ""
+  },
+  "roger_version": "4.0.0-rolling.20261125",
+  "campaign_branch": "roger/ai-test-loop-20261203-114626",
+  "campaign_base_ref": "59203a9",
+  "campaign_orig_branch": "main",
+  "tokens_since": "2026-12-03T15:27:21.394681+00:00",
+  "stagnation_hist": [
+    [
+      90,
+      [
+        "runner_drift: o gate foi alterado no repo avaliado ([pin] BLOQUEADO motivo=runner_drift: py e81a9506abdaa1ae != None) — repine com justificativa: /home/samuel/.hermes/hermes-agent/venv/bin/python3 /home/samuel/.hermes/scripts/roger-runner-pin.py pin --by <nome>",
+        "COBERTURA não medida (vitest coverage nao medido (rc=1):     127|   }); |  | ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/8]⎯) — 10pts não concedidos; medir antes de aprovar"
+      ]
+    ],
+    [
+      100,
+      []
+    ]
+  ],
+  "tokens_recorded_round": 2,
+  "ambiente_retries": 0,
+  "workers": [
+    {
+      "round": 2,
+      "worker": "general+test",
+      "rc": 0
+    }
+  ],
+  "v3_notifications": 1,
+  "debate": {
+    "votos": [
+      {
+        "perfil": "qualidade",
+        "parecer": "CONCORDO",
+        "nota": 100,
+        "gaps": [],
+        "texto": "Auditoria de qualidade do código concluída sem gaps reais identificáveis. Não há evidência de problemas de coesão, duplicação, cobertura de testes, tratamento de erro ou legibilidade que possam ser comprovados por arquivo:linha no material apresentado. Nenhum gap foi inventado.",
+        "impacto": "",
+        "infra": false,
+        "modelo": "rotacao-tokensave"
+      },
+      {
+        "perfil": "seguranca",
+        "parecer": "CONCORDO",
+        "nota": 100,
+        "gaps": [],
+        "texto": "Auditoria de segurança focada em OWASP Agentic Top 10, injeção de prompt, SSRF, auth, secrets vazados e path traversal não identificou issues reais nos artefatos disponíveis. Base considerada limpa.",
+        "impacto": "",
+        "infra": false,
+        "modelo": "rotacao-tokensave"
+      },
+      {
+        "perfil": "performance",
+        "parecer": "CONCORDO",
+        "nota": 100,
+        "gaps": [],
+        "texto": "Auditoria de performance concluída sem identificação de riscos reais: não há indícios de queries N+1, complexidade algorítmica prejudicial, problemas de bundle/asset, I/O bloqueante ou ausência de cache nos artefatos avaliados. Rodadas anteriores (R1=90, R2=100) não apresentaram gaps neste foco e o diff atual não introduz alterações que exijam ressalvas.",
+        "impacto": "",
+        "infra": false,
+        "modelo": "rotacao-tokensave"
+      }
+    ],
+    "veredito": "ENTREGA",
+    "gaps": [],
+    "pareceres": {
+      "qualidade": "CONCORDO",
+      "seguranca": "CONCORDO",
+      "performance": "CONCORDO"
+    },
+    "modelos": [
+      "rotacao-tokensave",
+      "rotacao-tokensave",
+      "rotacao-tokensave"
+    ],
+    "independencia": {
+      "ok": false,
+      "modelos_distintos": 1,
+      "votos_com_modelo": 3
+    }
+  },
+  "painel": {
+    "veredito": "ENTREGA",
+    "pareceres": {
+      "qualidade": "CONCORDO",
+      "seguranca": "CONCORDO",
+      "performance": "CONCORDO"
+    },
+    "acao": "entrega",
+    "motivo": null
+  },
+  "done": true,
+  "finished_at": "2026-12-03T15:30:09.417342+00:00",
+  "campaign_n_files": 20,
+  "campaign_has_commits": true,
+  "campaign_sem_entrega": false,
+  "campaign_left_on_branch": true,
+  "campaign_finish_msg": "Campanha em branch: roger/ai-test-loop-20261203-114626 (base 59203a9) — 20 arquivo(s) alterado(s); merge pendente de revisão humana",
+  "evidence": {
+    "merge_commits": 10,
+    "merge_verified": false,
+    "merge_pending": true,
+    "base": "59203a9",
+    "branch": "roger/ai-test-loop-20261203-114626",
+    "alvo": "main",
+    "motivo": "",
+    "main_commits_desde_base": [],
+    "main_conflita": false,
+    "branch_ja_na_main": 0,
+    "branch_commits_novos": 10,
+    "pendentes_entrega": [
+      "README.md",
+      "README.pt-BR.md",
+      "ai_test_loop/scripts/action_guard.js",
+      "ai_test_loop/scripts/loop_runner.py",
+      "ai_test_loop/scripts/regression_ledger.js",
+      "ai_test_loop/scripts/vistoria.js",
+      "references/runner-pin-justificativas.md",
+      "scripts/action_guard.js",
+      "scripts/loop_runner.py",
+      "scripts/regression_ledger.js",
+      "scripts/vistoria.js",
+      "skills/ai-test-loop/scripts/action_guard.js"
+    ],
+    "pendentes_sujeira": [],
+    "pendentes_removidas_na_main": [],
+    "n_pendentes_entrega": 20,
+    "n_pendentes_sujeira": 0,
+    "n_pendentes_removidas_na_main": 0,
+    "recomendacao": "merge_limpo PARCIAL: trabalho novo (20 arquivo(s)) + sujeira (0) — levar so a entrega"
+  },
+  "merge_pending": true,
+  "review_comments": [],
+  "improvements": {
+    "rc": -2,
+    "texto": "nao concluido em 120s (nao bloqueante)"
+  }
+}

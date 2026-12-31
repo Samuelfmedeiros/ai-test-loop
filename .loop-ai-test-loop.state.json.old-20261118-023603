@@ -1,0 +1,125 @@
+{
+  "round": 1,
+  "scores": [
+    {
+      "round": 1,
+      "score": 100,
+      "gaps": [],
+      "detail": {
+        "critic_rc": 0
+      },
+      "ts": "2026-11-15T17:02:04.700008+00:00",
+      "critic_fp": "167187e07be2"
+    }
+  ],
+  "started_at": "2026-11-15T17:01:55.075328+00:00",
+  "campaign": "4d83ad2",
+  "v3_heal": {
+    "wsl_ok": true,
+    "vmmem": {
+      "used_gb": 0.0,
+      "limit_gb": 0.0,
+      "pct": 0.0
+    },
+    "actions": []
+  },
+  "v2_kb": "# Roger — Base de Conhecimento Global\n\nLições aprendidas durante runs do test-loop, compiladas em 02/09/2026.\nUse no worker/reviewer/redator para evitar repetir erros passados.\n\n## Pitfalls Conhecidos\n\n- SECURITY GATE universal: executar critic_security.py (gitleaks+trufflehog+bandit+opengrep) DEPOIS de cada critic. Se falhar, desconta 20pts.\n- SECURITY BATCH (30/08): todas as vulns do security reviewer entram nos gaps de uma vez — worker resolve todas na mesma rodada.\n- Painel A+B+C (30/08): especialistas com seleção hierárquica + debate com tiebreaker. BLOQUEIA sempre que security DISCORDO.\n- Zona cinzenta (28/08): nota 85-90 → 2o reviewer adversarial audita antes de entregar.\n- Debate 2-visões (28/08): 1 DISCORDO → reabre com gaps combinados. Ambos DISCORDAM → prioridade alta.\n- SECURITY_ISSUE (ou inconclusivo) → reabre com gap(s) de segurança.\n- Workers especializados (30/08): cada gap roteado pro worker certo (test/lint/security/ui).\n- Painel falhou → seguir com ENTREGA (não bloquear por falha de reviewer).\n- 2o reviewer falhou → seguir (não reabrir).\n- Security reviewer FALHOU → SECURITY_ISSUE (fail-closed: trata como vulnerabilidade).\n- Yurumi checkpoint apenas se cfg[\"yurumi_checkpoint\"] ativo.\n- HTML via gen_loop_report_html.py (stdlib, <1s). PDF via gen_loop_report_dense.py é fallback.\n- Pós-convergência: melhorias propostas (Roger v2) não bloqueiam entrega, entram no relatório.\n- Regressões (Roger v2): gaps fechados que reaparecem em rodada posterior → prefixo REGRESSÃO:.\n\n## Padrões de Projeto\n\n- `_quarantine_untrusted()`: envolve texto em barreira de segurança (não permitir prompt injection de output de ferramentas).\n- `run_builder()`: executa opencode CLI com prompt em arquivo temporário. Usar `.loop-*-prompt.md` no path do projeto.\n- `_git()`: wrapper que executa git no path do projeto e retorna stdout limpo.\n- `CONFIG_DIR`: `~/.hermes/config/test-loop/` — configurações por projeto (JSON) e KB.\n\n## Lições v3.3 (07/09 — backlog miner, revisadas)\n\n- Banner '🔒 jail ativo' do ai-jail pode contaminar GAPS no quality.db (não só stdout de wsl.exe) — gap que só diz 'jail ativo/comandos sandboxados' é ruído do sandbox, não falha do projeto.\n- Gap 'sem testes novos nesta rodada' repetiu 2x (portifolio) — worker de testes deve ADICIONAR testes novos, não só consertar os existentes.\n- Improvements do propositor chegam limpos desde v3.3 (_clean_improvements_text); ANSI no texto de melhorias = state legado — re-minerar, não propagar.- 2026-09-16 handoff Roger->grupo: tg_progress.notify/ _find_token DEVE rodar com o python do VENV WINDOWS (hermes-agent/venv/Scripts/python.exe). Com o python3 do WSL o _find_token nao acha o .env (fallbacks sao paths Windows) e notify devolve False silencioso -> ack nao sai. Sintoma: RES=False sem erro. Cura: chamar pelo venv Windows.\n- 2026-09-16 handoff Roger->grupo: tg_progress.notify/ _find_token DEVE rodar com o python do VENV WINDOWS (hermes-agent/venv/Scripts/python.exe). Com o python3 do WSL o _find_token nao acha o .env (fallbacks sao paths Windows) e notify devolve False silencioso -> ack nao sai. Sintoma: RES=False sem erro. Cura: chamar pelo venv Windows.",
+  "v2_gh": {
+    "remote": "https://github.com/Samuelfmedeiros/ai-test-loop.git",
+    "owner": "Samuelfmedeiros",
+    "repo": "ai-test-loop",
+    "commits": [
+      {
+        "sha": "4d83ad2",
+        "msg": "fix(loop_runner): mata grupo no timeout e ambiente hermetico"
+      },
+      {
+        "sha": "8db6156",
+        "msg": "roger: trabalho residual da campanha"
+      },
+      {
+        "sha": "5918f74",
+        "msg": "fix(cli): sem argumento dentro de projeto roda e da a nota"
+      },
+      {
+        "sha": "95a44dd",
+        "msg": "fix(gate): fecha furos 1.4, 1.7 e 1.8 do Roger v4 e unifica as copias"
+      },
+      {
+        "sha": "e4dad39",
+        "msg": "fix(build): README do PyPI com utm_source=pypi, nao npm"
+      }
+    ],
+    "open_prs": [],
+    "latest_release": "v1.2.1 — v1.2.1 — config null não aprova mais tudo",
+    "default_branch": "main",
+    "pushed_at": "2026-11-15T09:19:19Z",
+    "error": ""
+  },
+  "roger_version": "3.5+rolling(p14/09)",
+  "campaign_branch": "roger/ai-test-loop-20261115-140156",
+  "campaign_base_ref": "4d83ad2",
+  "campaign_orig_branch": "main",
+  "tokens_since": "2026-11-15T17:01:56.327085+00:00",
+  "tokens_recorded_round": 1,
+  "debate": {
+    "votos": [
+      {
+        "perfil": "qualidade",
+        "parecer": "CONCORDO",
+        "nota": 100,
+        "gaps": [],
+        "texto": "Não há diff, código-fonte ou testes suficientes no recorte informado para auditar coesão, duplicação, testes, tratamento de erro ou legibilidade. Sem gaps reais apontados, a conclusão no foco desta rodada é CONCORDO.",
+        "impacto": "",
+        "infra": false
+      },
+      {
+        "perfil": "seguranca",
+        "parecer": "CONCORDO",
+        "nota": 100,
+        "gaps": [],
+        "texto": "Nenhum problema de segurança encontrado.",
+        "impacto": "",
+        "infra": false
+      }
+    ],
+    "veredito": "ENTREGA",
+    "gaps": [],
+    "pareceres": {
+      "qualidade": "CONCORDO",
+      "seguranca": "CONCORDO"
+    }
+  },
+  "done": true,
+  "finished_at": "2026-11-15T17:02:35.331698+00:00",
+  "campaign_n_files": 0,
+  "campaign_has_commits": false,
+  "campaign_sem_entrega": true,
+  "campaign_merged": false,
+  "campaign_finish_msg": "Campanha em branch: roger/ai-test-loop-20261115-140156 (base 4d83ad2) — NADA A MERGEAR: nenhum commit acima da base; branch sem entrega",
+  "evidence": {
+    "merge_commits": 0,
+    "merge_verified": true,
+    "merge_pending": false,
+    "base": "4d83ad2",
+    "branch": "roger/ai-test-loop-20261115-140156",
+    "alvo": "main",
+    "motivo": "",
+    "main_commits_desde_base": [],
+    "main_conflita": false,
+    "branch_ja_na_main": 0,
+    "branch_commits_novos": 0,
+    "pendentes_entrega": [],
+    "pendentes_sujeira": [],
+    "pendentes_removidas_na_main": [],
+    "n_pendentes_entrega": 0,
+    "n_pendentes_sujeira": 0,
+    "n_pendentes_removidas_na_main": 0,
+    "recomendacao": "indefinido"
+  },
+  "merge_pending": false,
+  "improvements": {
+    "rc": -2,
+    "texto": "nao concluido em 120s (nao bloqueante)"
+  }
+}

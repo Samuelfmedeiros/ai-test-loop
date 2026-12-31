@@ -1,0 +1,121 @@
+{
+  "round": 2,
+  "scores": [
+    {
+      "round": 1,
+      "score": 90,
+      "gaps": [
+        "runner_drift: o gate foi alterado no repo avaliado ([pin] BLOQUEADO motivo=runner_drift: py e81a9506abdaa1ae != 74bead94fa21ebd3; js 6d5550e5694629d1 != 2eff2f9409dac534) — repine com justificativa: /home/samuel/.hermes/hermes-agent/venv/bin/python3 /home/samuel/.hermes/scripts/roger-runner-pin.py pin --by <nome>",
+        "COBERTURA não medida (provider de coverage ausente — rodar `pnpm add -D @vitest/coverage-v8`) — 10pts não concedidos; medir antes de aprovar"
+      ],
+      "detail": {
+        "critic_rc": 0,
+        "coverage": {
+          "total": null,
+          "gaps": [],
+          "low_files": [],
+          "error": "provider de coverage ausente — rodar `pnpm add -D @vitest/coverage-v8`",
+          "stack": "js",
+          "stack_dir": ".",
+          "via": "local"
+        }
+      },
+      "ts": "2026-12-03T11:49:07.845205+00:00",
+      "critic_fp": "167187e07be2"
+    },
+    {
+      "round": 2,
+      "score": 90,
+      "gaps": [
+        "COBERTURA não medida (vitest coverage nao medido (rc=1):     \u001b[90m  5|\u001b[39m     \u001b[35mconst\u001b[39m fs \u001b[33m=\u001b[39m \u001b[34mrequire\u001b[39m(\u001b[3) — 10pts não concedidos; medir antes de aprovar"
+      ],
+      "detail": {
+        "critic_rc": 0,
+        "coverage": {
+          "total": null,
+          "gaps": [],
+          "low_files": [],
+          "error": "vitest coverage nao medido (rc=1):     \u001b[90m  5|\u001b[39m     \u001b[35mconst\u001b[39m fs \u001b[33m=\u001b[39m \u001b[34mrequire\u001b[39m(\u001b[32m'fs'\u001b[39m)\u001b[33m;\u001b[39m |  | \u001b[31m\u001b[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯\u001b[22m\u001b[39m",
+          "stack": "js",
+          "stack_dir": ".",
+          "via": "local"
+        }
+      },
+      "ts": "2026-12-03T12:48:07.141218+00:00",
+      "critic_fp": "167187e07be2"
+    }
+  ],
+  "started_at": "2026-12-03T11:48:42.430871+00:00",
+  "campaign": "6161f6b",
+  "v3_heal": {
+    "wsl_ok": true,
+    "vmmem": {
+      "used_gb": 0.0,
+      "limit_gb": 0.0,
+      "pct": 0.0
+    },
+    "actions": []
+  },
+  "v2_gh": {
+    "remote": "https://github.com/Samuelfmedeiros/ai-test-loop.git",
+    "owner": "Samuelfmedeiros",
+    "repo": "ai-test-loop",
+    "commits": [
+      {
+        "sha": "6161f6b",
+        "msg": "fix(vistoria 80->100): 3 bugs medidos que reprovavam o gate"
+      },
+      {
+        "sha": "7e5acfc",
+        "msg": "feat(auto-deteccao + probes + release critic): Roger para de exigir config (1.4."
+      },
+      {
+        "sha": "3f9092d",
+        "msg": "feat(modo jogo): Roger enxerga Unity/C#, trava regressao e fala pt-BR (1.3.0)"
+      },
+      {
+        "sha": "46f0677",
+        "msg": "chore(nomenclatura): --approve-by Roger vira operator nas 3 copias"
+      },
+      {
+        "sha": "0aa4077",
+        "msg": "fix(deteccao): usar pytest do PATH quando o python3 padrao nao tem o modulo"
+      }
+    ],
+    "open_prs": [],
+    "latest_release": "v1.2.1 — v1.2.1 — config null não aprova mais tudo",
+    "default_branch": "main",
+    "pushed_at": "2026-12-02T18:19:45Z",
+    "error": ""
+  },
+  "roger_version": "4.0.0-rolling.20261125",
+  "campaign_branch": "roger/ai-test-loop-20261203-084844",
+  "campaign_base_ref": "6161f6b",
+  "campaign_orig_branch": "main",
+  "tokens_since": "2026-12-03T12:47:33.044140+00:00",
+  "stagnation_hist": [
+    [
+      90,
+      [
+        "runner_drift: o gate foi alterado no repo avaliado ([pin] BLOQUEADO motivo=runner_drift: py e81a9506abdaa1ae != 74bead94fa21ebd3; js 6d5550e5694629d1 != 2eff2f9409dac534) — repine com justificativa: /home/samuel/.hermes/hermes-agent/venv/bin/python3 /home/samuel/.hermes/scripts/roger-runner-pin.py pin --by <nome>",
+        "COBERTURA não medida (provider de coverage ausente — rodar `pnpm add -D @vitest/coverage-v8`) — 10pts não concedidos; medir antes de aprovar"
+      ]
+    ],
+    [
+      90,
+      [
+        "COBERTURA não medida (vitest coverage nao medido (rc=1):     \u001b[90m  5|\u001b[39m     \u001b[35mconst\u001b[39m fs \u001b[33m=\u001b[39m \u001b[34mrequire\u001b[39m(\u001b[3) — 10pts não concedidos; medir antes de aprovar"
+      ]
+    ]
+  ],
+  "tokens_recorded_round": 2,
+  "ambiente_retries": 0,
+  "workers": [
+    {
+      "round": 2,
+      "worker": "general+test",
+      "rc": 0
+    }
+  ],
+  "v3_notifications": 1
+}

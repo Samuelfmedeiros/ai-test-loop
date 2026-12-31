@@ -1,0 +1,206 @@
+{
+  "round": 3,
+  "scores": [
+    {
+      "round": 1,
+      "score": 90,
+      "gaps": [
+        "COBERTURA não medida (vitest coverage nao medido (rc=1):  ❯ tests/js/action_guard.test.ts:149:18 |  | ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/6]⎯) — 10pts não concedidos; medir antes de aprovar"
+      ],
+      "detail": {
+        "critic_rc": 0,
+        "coverage": {
+          "total": null,
+          "gaps": [],
+          "low_files": [],
+          "error": "vitest coverage nao medido (rc=1):  ❯ tests/js/action_guard.test.ts:149:18 |  | ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/6]⎯",
+          "stack": "js",
+          "stack_dir": ".",
+          "via": "local"
+        }
+      },
+      "ts": "2026-12-03T13:16:59.114729+00:00",
+      "critic_fp": "167187e07be2"
+    },
+    {
+      "round": 2,
+      "score": 75,
+      "gaps": [
+        "suíte Python do repo verde (1 failed, 313 passed in 31.83s)"
+      ],
+      "detail": {
+        "critic_rc": 1,
+        "coverage": {
+          "total": 97,
+          "gaps": [],
+          "low_files": [],
+          "error": "",
+          "stack": "js",
+          "stack_dir": ".",
+          "via": "local"
+        }
+      },
+      "ts": "2026-12-03T13:34:00.247580+00:00",
+      "critic_fp": "167187e07be2"
+    },
+    {
+      "round": 3,
+      "score": 90,
+      "gaps": [
+        "runner_drift: o gate foi alterado no repo avaliado ([pin] BLOQUEADO motivo=runner_drift: py e81a9506abdaa1ae != None) — repine com justificativa: /home/samuel/.hermes/hermes-agent/venv/bin/python3 /home/samuel/.hermes/scripts/roger-runner-pin.py pin --by <nome>",
+        "COBERTURA 15% abaixo do piso 50% — 10pts nao concedidos",
+        "cobertura total 15% < 50%",
+        "cobertura baixa: action_guard.js (9% < 50%)",
+        "cobertura baixa: ...ion_ledger.js (7% < 50%)"
+      ],
+      "detail": {
+        "critic_rc": 0,
+        "coverage": {
+          "total": 15,
+          "gaps": [
+            "cobertura total 15% < 50%",
+            "cobertura baixa: action_guard.js (9% < 50%)",
+            "cobertura baixa: ...ion_ledger.js (7% < 50%)",
+            "cobertura baixa: repo_probe.js (5% < 50%)",
+            "cobertura baixa: vistoria.js (10% < 50%)",
+            "cobertura baixa: repo_probe.js (5% < 50%)",
+            "cobertura baixa: action_guard.js (9% < 50%)",
+            "cobertura baixa: ...ion_ledger.js (7% < 50%)",
+            "cobertura baixa: repo_probe.js (5% < 50%)"
+          ],
+          "low_files": [
+            {
+              "file": "action_guard.js",
+              "pct": 9
+            },
+            {
+              "file": "...ion_ledger.js",
+              "pct": 7
+            },
+            {
+              "file": "repo_probe.js",
+              "pct": 5
+            },
+            {
+              "file": "vistoria.js",
+              "pct": 10
+            },
+            {
+              "file": "repo_probe.js",
+              "pct": 5
+            },
+            {
+              "file": "action_guard.js",
+              "pct": 9
+            },
+            {
+              "file": "...ion_ledger.js",
+              "pct": 7
+            },
+            {
+              "file": "repo_probe.js",
+              "pct": 5
+            },
+            {
+              "file": "vistoria.js",
+              "pct": 10
+            }
+          ],
+          "error": "",
+          "stack": "js",
+          "stack_dir": ".",
+          "via": "local"
+        }
+      },
+      "ts": "2026-12-03T14:01:34.710731+00:00",
+      "critic_fp": "167187e07be2"
+    }
+  ],
+  "started_at": "2026-12-03T13:16:15.865479+00:00",
+  "campaign": "29c802c",
+  "v3_heal": {
+    "wsl_ok": true,
+    "vmmem": {
+      "used_gb": 0.0,
+      "limit_gb": 0.0,
+      "pct": 0.0
+    },
+    "actions": []
+  },
+  "v2_gh": {
+    "remote": "https://github.com/Samuelfmedeiros/ai-test-loop.git",
+    "owner": "Samuelfmedeiros",
+    "repo": "ai-test-loop",
+    "commits": [
+      {
+        "sha": "29c802c",
+        "msg": "fix(sync): espelha action_guard.js para as duas arvores distribuidas"
+      },
+      {
+        "sha": "1636f75",
+        "msg": "test(vitest): higiene dos testes JS — repo base com commit e tmp limpo"
+      },
+      {
+        "sha": "2e4597d",
+        "msg": "test(action_guard, vistoria): 31 asserts JS + action_guard.js exportavel"
+      },
+      {
+        "sha": "f09a932",
+        "msg": "test(vitest): config com include explicito + 22 unitarios de regression_ledger"
+      },
+      {
+        "sha": "205af37",
+        "msg": "test(sync_copies): asserts reais + espelha gate_core defasado"
+      }
+    ],
+    "open_prs": [],
+    "latest_release": "v1.2.1 — v1.2.1 — config null não aprova mais tudo",
+    "default_branch": "main",
+    "pushed_at": "2026-12-03T12:45:14Z",
+    "error": ""
+  },
+  "roger_version": "4.0.0-rolling.20261125",
+  "campaign_branch": "roger/ai-test-loop-20261203-101617",
+  "campaign_base_ref": "29c802c",
+  "campaign_orig_branch": "main",
+  "tokens_since": "2026-12-03T14:00:58.333558+00:00",
+  "stagnation_hist": [
+    [
+      90,
+      [
+        "COBERTURA não medida (vitest coverage nao medido (rc=1):  ❯ tests/js/action_guard.test.ts:149:18 |  | ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/6]⎯) — 10pts não concedidos; medir antes de aprovar"
+      ]
+    ],
+    [
+      75,
+      [
+        "suíte Python do repo verde (1 failed, 313 passed in 31.83s)"
+      ]
+    ],
+    [
+      90,
+      [
+        "runner_drift: o gate foi alterado no repo avaliado ([pin] BLOQUEADO motivo=runner_drift: py e81a9506abdaa1ae != None) — repine com justificativa: /home/samuel/.hermes/hermes-agent/venv/bin/python3 /home/samuel/.hermes/scripts/roger-runner-pin.py pin --by <nome>",
+        "COBERTURA 15% abaixo do piso 50% — 10pts nao concedidos",
+        "cobertura total 15% < 50%",
+        "cobertura baixa: action_guard.js (9% < 50%)",
+        "cobertura baixa: ...ion_ledger.js (7% < 50%)"
+      ]
+    ]
+  ],
+  "tokens_recorded_round": 3,
+  "ambiente_retries": 0,
+  "workers": [
+    {
+      "round": 2,
+      "worker": "test",
+      "rc": 0
+    },
+    {
+      "round": 3,
+      "worker": "test",
+      "rc": 0
+    }
+  ],
+  "v3_notifications": 1
+}
